@@ -196,7 +196,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ currentUser, onLogout })
     <div className="flex h-app bg-background overflow-hidden relative">
       <OfflineBanner />
       {/* Desktop Sidebar (Hidden on mobile) */}
-      <aside className="hidden md:block w-64 flex-shrink-0 h-full border-r border-border">
+      <aside className="hidden lg:block w-64 flex-shrink-0 h-full border-r border-border">
         <Sidebar
           currentUser={currentUser}
           activeSection={activeSection}
@@ -229,7 +229,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ currentUser, onLogout })
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header */}
-        <header className="shrink-0 bg-card/90 backdrop-blur-xl border-b border-border z-20 pt-[env(safe-area-inset-top)] md:pt-0"><div className="h-14 sm:h-16 flex items-center justify-between px-3 sm:px-6">
+        <header className="shrink-0 bg-card/90 backdrop-blur-xl border-b border-border z-20 pt-[env(safe-area-inset-top)] lg:pt-0"><div className="h-14 sm:h-16 flex items-center justify-between px-3 sm:px-6">
           <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
             {/* Mobile Hamburger Button */}
             <Button
@@ -422,7 +422,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ currentUser, onLogout })
         <main className="flex-1 min-h-0 overflow-hidden">
           <PullToRefresh
             scrollResetKey={activeSection}
-            className="h-full pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-6"
+            className="h-full pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-6"
             onRefresh={async () => {
               await new Promise(r => setTimeout(r, 700))
               setRefreshKey(k => k + 1)

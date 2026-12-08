@@ -679,20 +679,20 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
       </div>
 
       {/* Financial Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Revenue Card */}
         <Card className="bg-green-50 border-green-200">
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between mb-4">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-start justify-between mb-3 sm:mb-4">
               <div>
-                <p className="text-sm text-gray-600 mb-1">Total Revenue</p>
-                <p className="text-3xl font-bold text-gray-900">₹{financialStats.totalRevenue.toLocaleString()}</p>
+                <p className="text-xs sm:text-sm text-gray-600 mb-1">Total Revenue</p>
+                <p className="text-xl sm:text-3xl font-bold text-gray-900">₹{financialStats.totalRevenue.toLocaleString()}</p>
               </div>
               <div className="w-8 h-8 bg-green-200 rounded-lg flex items-center justify-center">
                 <TrendingUp className="w-4 h-4 text-green-700" />
               </div>
             </div>
-            <div className="flex items-center gap-1 text-sm text-green-700">
+            <div className="flex items-center gap-1 text-xs sm:text-sm text-green-700">
               <span>{financialStats.trends.revenue} from last period</span>
             </div>
           </CardContent>
@@ -700,17 +700,17 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
 
         {/* Total Expenses Card */}
         <Card className="bg-red-50 border-red-200">
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between mb-4">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-start justify-between mb-3 sm:mb-4">
               <div>
-                <p className="text-sm text-gray-600 mb-1">Total Expenses</p>
-                <p className="text-3xl font-bold text-gray-900">₹{financialStats.totalExpenses.toLocaleString()}</p>
+                <p className="text-xs sm:text-sm text-gray-600 mb-1">Total Expenses</p>
+                <p className="text-xl sm:text-3xl font-bold text-gray-900">₹{financialStats.totalExpenses.toLocaleString()}</p>
               </div>
               <div className="w-8 h-8 bg-red-200 rounded-lg flex items-center justify-center">
                 <TrendingDown className="w-4 h-4 text-red-700" />
               </div>
             </div>
-            <div className="flex items-center gap-1 text-sm text-red-700">
+            <div className="flex items-center gap-1 text-xs sm:text-sm text-red-700">
               <span>{financialStats.trends.expenses} from last period</span>
             </div>
           </CardContent>
@@ -718,17 +718,17 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
 
         {/* Net Profit Card */}
         <Card className="bg-blue-50 border-blue-200">
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between mb-4">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-start justify-between mb-3 sm:mb-4">
               <div>
-                <p className="text-sm text-gray-600 mb-1">Net Profit</p>
-                <p className="text-3xl font-bold text-gray-900">₹{financialStats.netProfit.toLocaleString()}</p>
+                <p className="text-xs sm:text-sm text-gray-600 mb-1">Net Profit</p>
+                <p className="text-xl sm:text-3xl font-bold text-gray-900">₹{financialStats.netProfit.toLocaleString()}</p>
               </div>
               <div className="w-8 h-8 bg-blue-200 rounded-lg flex items-center justify-center">
                 <TrendingUp className="w-4 h-4 text-blue-700" />
               </div>
             </div>
-            <div className="flex items-center gap-1 text-sm text-blue-700">
+            <div className="flex items-center gap-1 text-xs sm:text-sm text-blue-700">
               <span>{financialStats.trends.profit} margin</span>
             </div>
           </CardContent>
@@ -736,19 +736,19 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
 
         {/* Daily Average Card */}
         <Card className="bg-orange-50 border-orange-200">
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between mb-4">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-start justify-between mb-3 sm:mb-4">
               <div>
-                <p className="text-sm text-gray-600 mb-1">
+                <p className="text-xs sm:text-sm text-gray-600 mb-1">
                   {dateRangeType === 'today' ? 'Hourly Average' : 'Daily Average'}
                 </p>
-                <p className="text-3xl font-bold text-gray-900">₹{financialStats.dailyAverage.toLocaleString()}</p>
+                <p className="text-xl sm:text-3xl font-bold text-gray-900">₹{financialStats.dailyAverage.toLocaleString()}</p>
               </div>
               <div className="w-8 h-8 bg-orange-200 rounded-lg flex items-center justify-center">
                 <Calendar className="w-4 h-4 text-orange-700" />
               </div>
             </div>
-            <div className="flex items-center gap-1 text-sm text-orange-700">
+            <div className="flex items-center gap-1 text-xs sm:text-sm text-orange-700">
               <span>{financialStats.trends.daily}</span>
             </div>
           </CardContent>
@@ -783,8 +783,8 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
             >
               <Card className="overflow-hidden border-0 shadow-lg bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40">
                 <CardHeader className="bg-gradient-to-r from-blue-600/5 via-indigo-600/5 to-purple-600/5 border-b border-blue-100/50 pb-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                       <div className="relative">
                         <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
                           <Activity className="w-6 h-6 text-white" />
@@ -792,7 +792,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                         <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white animate-pulse"></div>
                       </div>
                       <div>
-                        <CardTitle className="text-xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
+                        <CardTitle className="text-lg sm:text-xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
                           {(() => {
                             switch (dateRangeType) {
                               case 'today': return "Today's Hourly Performance"
@@ -802,7 +802,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                             }
                           })()}
                         </CardTitle>
-                        <p className="text-sm text-gray-600 mt-1 flex items-center gap-2">
+                        <p className="text-sm text-gray-600 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
                           Revenue
                           <span className="w-2 h-2 bg-red-500 rounded-full ml-3"></span>
@@ -815,7 +815,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                     </div>
                     
                     {/* Performance Indicators */}
-                    <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-6 sm:shrink-0">
                       <div className="text-center">
                         <p className="text-xs text-gray-500 mb-1">Peak</p>
                         <div className="flex items-center gap-1">

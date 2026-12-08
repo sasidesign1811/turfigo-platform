@@ -180,7 +180,7 @@ const MasterShell: React.FC<{ user: MasterUser; onLogout: () => void }> = ({ use
           scrollResetKey={section}
           className="flex-1 min-h-0 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0"
         >
-          <main className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">{content}</main>
+          <main className="w-full p-4 sm:p-6 lg:p-8 2xl:px-12">{content}</main>
         </PullToRefresh>
       </div>
 

@@ -123,7 +123,7 @@ export const TurfScreen: React.FC = () => {
 
   return (
     <div className="pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
-      <div className={cn('relative h-52 bg-gradient-to-br flex items-center justify-center', COVER[turf.coverTheme])}>
+      <div className={cn('relative h-52 lg:h-72 bg-gradient-to-br flex items-center justify-center', COVER[turf.coverTheme])}>
         <button onClick={() => (window.history.length > 1 ? nav(-1) : nav('/explore'))} className="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 w-10 h-10 rounded-full bg-black/40 backdrop-blur text-white flex items-center justify-center" aria-label="Back">
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -185,7 +185,7 @@ export const TurfScreen: React.FC = () => {
           {groups.map(g => (
             <div key={g.p}>
               <p className="text-xs font-medium text-muted-foreground mb-1.5">{g.p}</p>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
                 {g.hs.map(h => {
                   const taken = busy.has(h)
                   const past = isHourPast(date, h)
@@ -225,7 +225,7 @@ export const TurfScreen: React.FC = () => {
 
       {/* Sticky action bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur-xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto max-w-2xl flex items-center gap-3">
+        <div className="mx-auto max-w-2xl lg:max-w-5xl flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">{picked.length ? `${picked.length} slot${picked.length > 1 ? 's' : ''} · ${picked.map(hourLabel).join(', ')}` : 'Select one or more slots'}</p>
             <p className="text-lg font-bold" data-testid="total">{picked.length ? inr(total) : '—'}</p>

@@ -98,7 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             variant="ghost"
             size="icon"
             onClick={onCloseMobile}
-            className="md:hidden text-muted-foreground hover:text-foreground hover:bg-sidebar-accent"
+            className="lg:hidden text-muted-foreground hover:text-foreground hover:bg-sidebar-accent"
           >
             <X size={20} />
           </Button>

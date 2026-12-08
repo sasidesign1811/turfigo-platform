@@ -46,10 +46,10 @@ export const HomeScreen: React.FC = () => {
   return (
     <div className="pb-4">
       {/* Header */}
-      <div className="px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+      <div className="px-5 lg:px-8 pt-[max(1rem,env(safe-area-inset-top))] lg:pt-8 pb-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <BrandMark size={40} />
+            <BrandMark size={40} className="lg:hidden" />
             <div className="min-w-0">
               <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" />Chennai</p>
               <h1 className="text-[17px] font-bold leading-tight truncate">{coords ? 'Turfs near you' : 'Play near you'}</h1>
@@ -66,14 +66,14 @@ export const HomeScreen: React.FC = () => {
           )}
         </div>
         {status === 'denied' && <p className="text-xs text-amber-700 mt-2">Location is blocked. Turn it on in your browser settings to sort by distance.</p>}
-        <div className="relative mt-3">
+        <div className="relative mt-3 lg:max-w-xl">
           <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search turf, area or sport" className="pl-10 h-12 rounded-xl bg-input-background border-transparent" aria-label="Search turfs" />
         </div>
       </div>
 
       {/* Date strip */}
-      <div className="flex gap-2 overflow-x-auto scrollbar-none px-5 pb-1" role="tablist" aria-label="Choose a date">
+      <div className="flex gap-2 overflow-x-auto scrollbar-none px-5 lg:px-8 pb-1" role="tablist" aria-label="Choose a date">
         {days.map((d, i) => {
           const l = dayLabel(d, i)
           const active = d === date
@@ -87,7 +87,7 @@ export const HomeScreen: React.FC = () => {
       </div>
 
       {/* Sport chips */}
-      <div className="flex gap-2 overflow-x-auto scrollbar-none px-5 py-3">
+      <div className="flex gap-2 overflow-x-auto scrollbar-none px-5 lg:px-8 py-3">
         {sports.map(sp => (
           <button key={sp} onClick={() => setSport(sp)} aria-pressed={sport === sp} className={cn('shrink-0 rounded-full border px-4 min-h-10 text-sm font-medium', sport === sp ? 'bg-foreground text-background border-foreground' : 'bg-card')}>
             {sp !== 'All' && <span className="mr-1">{sportEmoji(sp)}</span>}{sp}
@@ -95,10 +95,11 @@ export const HomeScreen: React.FC = () => {
         ))}
       </div>
 
-      <div className="px-5 space-y-4">
+      <div className="px-5 lg:px-8">
         <h2 className="text-sm font-semibold text-muted-foreground">{items.length} turf{items.length === 1 ? '' : 's'}{coords ? ' · nearest first' : ''}</h2>
+        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 items-start">
         {items.length === 0 && (
-          <div className="rounded-2xl border border-dashed p-8 text-center">
+          <div className="rounded-2xl border border-dashed p-8 text-center col-span-full">
             <p className="font-medium">No turfs found</p>
             <p className="text-sm text-muted-foreground mt-1">Try another sport or clear the search.</p>
           </div>
@@ -106,6 +107,7 @@ export const HomeScreen: React.FC = () => {
         {items.map(({ t, hours, left, dist }) => (
           <TurfCard key={t.id} t={t} hours={hours} left={left} dist={dist} onOpen={h => open(t, h)} />
         ))}
+        </div>
       </div>
     </div>
   )

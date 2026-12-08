@@ -466,14 +466,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       )}
 
       {/* Quick Stats Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {quickStats.map((stat, index) => (
           <motion.div
             key={stat.label}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
-            className="flex items-center gap-3 p-4 bg-card rounded-lg border hover:shadow-md transition-shadow"
+            className="flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4 bg-card rounded-lg border hover:shadow-md transition-shadow"
           >
             <div className={`p-2 rounded-lg ${stat.bg} flex-shrink-0`}>
               <stat.icon size={20} className={stat.color} />
@@ -488,7 +488,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       </div>
 
       {/* Enhanced Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -496,9 +496,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         >
           <Card className="relative overflow-hidden hover:shadow-lg transition-shadow">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-400 to-green-600" />
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-green-100 dark:bg-emerald-950/50 dark:border dark:border-emerald-800/40 rounded-xl">
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+                <div className="p-2 sm:p-3 bg-green-100 dark:bg-emerald-950/50 dark:border dark:border-emerald-800/40 rounded-xl">
                   <DollarSign className="w-6 h-6 text-green-600 dark:text-emerald-400" />
                 </div>
                 <Badge variant="secondary" className="bg-green-50 dark:bg-emerald-950/50 text-green-700 dark:text-emerald-300 dark:border dark:border-emerald-800/40 text-xs">
@@ -507,8 +507,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               </div>
               <div className="space-y-2">
                 <p className="text-sm font-medium text-muted-foreground">{selectedDateRange.label} Revenue</p>
-                <p className="text-2xl font-bold">₹{dynamicData.totalRevenue.toLocaleString()}</p>
-                <div className="flex items-center gap-2 text-sm text-green-600 dark:text-emerald-400">
+                <p className="text-xl sm:text-2xl font-bold">₹{dynamicData.totalRevenue.toLocaleString()}</p>
+                <div className="flex items-start gap-1.5 sm:gap-2 text-xs sm:text-sm text-green-600 dark:text-emerald-400">
                   <TrendingUp size={16} />
                   <span>+12.5% from previous period</span>
                 </div>
@@ -524,9 +524,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         >
           <Card className="relative overflow-hidden hover:shadow-lg transition-shadow">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 to-blue-600" />
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-blue-100 dark:bg-blue-950/50 dark:border dark:border-blue-800/40 rounded-xl">
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+                <div className="p-2 sm:p-3 bg-blue-100 dark:bg-blue-950/50 dark:border dark:border-blue-800/40 rounded-xl">
                   <Calendar className="w-6 h-6 text-blue-600 dark:text-blue-400" />
                 </div>
                 <Badge variant="secondary" className="bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 dark:border dark:border-blue-800/40 text-xs">
@@ -535,8 +535,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               </div>
               <div className="space-y-2">
                 <p className="text-sm font-medium text-muted-foreground">{selectedDateRange.label} Bookings</p>
-                <p className="text-2xl font-bold">{dynamicData.totalBookings}</p>
-                <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
+                <p className="text-xl sm:text-2xl font-bold">{dynamicData.totalBookings}</p>
+                <div className="flex items-start gap-1.5 sm:gap-2 text-xs sm:text-sm text-blue-600 dark:text-blue-400">
                   <TrendingUp size={16} />
                   <span>{dynamicData.upcomingBookings.filter(b => b.status === 'Pending').length} pending</span>
                 </div>
@@ -552,9 +552,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         >
           <Card className="relative overflow-hidden hover:shadow-lg transition-shadow">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-400 to-purple-600" />
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-purple-100 dark:bg-purple-950/50 dark:border dark:border-purple-800/40 rounded-xl">
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+                <div className="p-2 sm:p-3 bg-purple-100 dark:bg-purple-950/50 dark:border dark:border-purple-800/40 rounded-xl">
                   <Activity className="w-6 h-6 text-purple-600 dark:text-purple-400" />
                 </div>
                 <Badge variant="secondary" className="bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 dark:border dark:border-purple-800/40 text-xs">
@@ -563,8 +563,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               </div>
               <div className="space-y-2">
                 <p className="text-sm font-medium text-muted-foreground">Occupancy Rate</p>
-                <p className="text-2xl font-bold">{Math.floor(Math.random() * 30) + 70}%</p>
-                <div className="flex items-center gap-2 text-sm text-purple-600 dark:text-purple-400">
+                <p className="text-xl sm:text-2xl font-bold">{Math.floor(Math.random() * 30) + 70}%</p>
+                <div className="flex items-start gap-1.5 sm:gap-2 text-xs sm:text-sm text-purple-600 dark:text-purple-400">
                   <TrendingUp size={16} />
                   <span>{selectedDateRange.key === 'today' ? 'Peak: 6-8 PM' : 'Weekend peaks'}</span>
                 </div>
@@ -580,9 +580,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         >
           <Card className="relative overflow-hidden hover:shadow-lg transition-shadow">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-400 to-orange-600" />
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-orange-100 dark:bg-orange-950/50 dark:border dark:border-orange-800/40 rounded-xl">
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
+                <div className="p-2 sm:p-3 bg-orange-100 dark:bg-orange-950/50 dark:border dark:border-orange-800/40 rounded-xl">
                   <Users className="w-6 h-6 text-orange-600 dark:text-orange-400" />
                 </div>
                 <Badge variant="secondary" className="bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 dark:border dark:border-orange-800/40 text-xs">
@@ -591,8 +591,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               </div>
               <div className="space-y-2">
                 <p className="text-sm font-medium text-muted-foreground">Active Customers</p>
-                <p className="text-2xl font-bold">{(customers || []).filter(c => c.status === 'Premium' || c.status === 'VIP' || c.status === 'Regular').length}</p>
-                <div className="flex items-center gap-2 text-sm text-orange-600 dark:text-orange-400">
+                <p className="text-xl sm:text-2xl font-bold">{(customers || []).filter(c => c.status === 'Premium' || c.status === 'VIP' || c.status === 'Regular').length}</p>
+                <div className="flex items-start gap-1.5 sm:gap-2 text-xs sm:text-sm text-orange-600 dark:text-orange-400">
                   <TrendingUp size={16} />
                   <span>{(customers || []).filter(c => c.status === 'VIP').length} VIP members</span>
                 </div>

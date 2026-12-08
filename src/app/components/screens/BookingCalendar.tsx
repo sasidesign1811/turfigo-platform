@@ -1421,7 +1421,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
                 </Select>
               </div>
               
-              <div className="flex items-center gap-2 flex-1 min-w-[12rem] max-w-md">
+              <div className="flex items-center gap-2 flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[12rem] max-w-md">
                 <Search size={16} className="text-gray-500" />
                 <Input
                   placeholder="Search by name, phone, court, or game..."
@@ -1449,7 +1449,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
           {/* Upcoming Tab */}
           <TabsContent value="upcoming" className="space-y-4 mt-6">
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-4">
-              <div className="flex items-center gap-2 flex-1 min-w-[12rem] max-w-md">
+              <div className="flex items-center gap-2 flex-1 basis-full sm:basis-auto min-w-0 sm:min-w-[12rem] max-w-md">
                 <Search size={16} className="text-gray-500" />
                 <Input
                   placeholder="Search by name, phone, court, or game..."
