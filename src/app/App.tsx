@@ -13,7 +13,6 @@ const PublicBookingPage = React.lazy(() =>
 )
 const MasterApp = React.lazy(() => import('./master/MasterApp').then(m => ({ default: m.MasterApp })))
 const CustomerApp = React.lazy(() => import('./customer/CustomerApp').then(m => ({ default: m.CustomerApp })))
-const PartnerApply = React.lazy(() => import('./customer/PartnerApply').then(m => ({ default: m.PartnerApply })))
 const OwnerJoin = React.lazy(() => import('./components/screens/OwnerJoin').then(m => ({ default: m.OwnerJoin })))
 
 const RouteFallback = () => (
@@ -128,18 +127,6 @@ function FullApp() {
     )
   }
 
-  // Turf owners apply to list their turf (lands in the Master approval queue)
-  if (location.pathname.startsWith('/partner')) {
-    return (
-      <div className="min-h-dvh bg-background">
-        <React.Suspense fallback={<RouteFallback />}>
-          <PartnerApply />
-        </React.Suspense>
-        <Toaster position="top-center" richColors closeButton />
-      </div>
-    )
-  }
-
   // Public Booking Route (Flow A): matches /book or /book/* or /public
   if (location.pathname.startsWith('/book') || location.pathname.startsWith('/public')) {
     return (
@@ -215,7 +202,7 @@ function FullApp() {
 
 /**
  * One codebase, three deployments. Set VITE_SURFACE in the Vercel project:
- *   customer -> player app only (opens /explore, plus /partner for turf owners applying)
+ *   customer -> player app only (opens /explore)
  *   master   -> Master console only (opens /master)
  *   (unset)  -> everything, the owner app at / (default)
  */
@@ -232,11 +219,10 @@ function SurfaceApp() {
       </div>
     )
   }
-  const isPartner = pathname.startsWith('/partner')
-  if (!pathname.startsWith('/explore') && !isPartner) return <Navigate to="/explore" replace />
+  if (!pathname.startsWith('/explore')) return <Navigate to="/explore" replace />
   return (
     <div className="min-h-dvh bg-background">
-      <React.Suspense fallback={<RouteFallback />}>{isPartner ? <PartnerApply /> : <CustomerApp />}</React.Suspense>
+      <React.Suspense fallback={<RouteFallback />}><CustomerApp /></React.Suspense>
       <Toaster position="top-center" richColors closeButton />
     </div>
   )

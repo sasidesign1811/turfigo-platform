@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Bookmark, ChevronRight, FileText, LogOut, Store, Ticket as TicketIcon, UserRound } from 'lucide-react'
+import { Bookmark, ChevronRight, FileText, LogOut, Ticket as TicketIcon, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
@@ -136,7 +136,6 @@ export const ProfileScreen: React.FC = () => {
             <Row icon={<TicketIcon className="w-5 h-5" />} label="My bookings" onClick={() => nav('/explore/bookings')} />
             <Row icon={<Bookmark className="w-5 h-5" />} label="Saved turfs" onClick={() => nav('/explore/saved')} />
             <Row icon={<FileText className="w-5 h-5" />} label="Booking & cancellation policy" onClick={() => nav('/explore/policy')} />
-            <Row icon={<Store className="w-5 h-5 text-emerald-600" />} label="Own a turf?" hint="List it on Turfigo and get bookings" onClick={() => nav('/partner')} />
             <Row icon={<LogOut className="w-5 h-5" />} label="Log out" onClick={() => { customerLogout(); setPhone(null); toast.info('Logged out') }} />
           </div>
         </>
@@ -147,7 +146,6 @@ export const ProfileScreen: React.FC = () => {
             <Button className="h-12 rounded-xl px-8" onClick={() => setAuthOpen(true)}>Sign in</Button>
           </div>
           <Row icon={<FileText className="w-5 h-5" />} label="Booking & cancellation policy" onClick={() => nav('/explore/policy')} />
-          <Row icon={<Store className="w-5 h-5 text-emerald-600" />} label="Own a turf?" hint="List it on Turfigo and get bookings" onClick={() => nav('/partner')} />
         </div>
       )}
       <p className="text-center text-xs text-muted-foreground pt-2">App version 1.0.0</p>

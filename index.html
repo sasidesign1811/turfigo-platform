@@ -10,10 +10,10 @@
     <meta name="format-detection" content="telephone=no" />
     <link rel="manifest" id="app-manifest" href="/manifest.webmanifest" />
     <script>
-      // Each surface installs as its own app: players, Master (internal), and turf partners.
+      // Each surface installs as its own app: players, Master (internal), and turf owners.
       (function () {
         var p = '%VITE_SURFACE%' === 'customer' ? '/explore' : '%VITE_SURFACE%' === 'master' ? '/master' : location.pathname, l = document.getElementById('app-manifest');
-        if (p.indexOf('/explore') === 0 || p.indexOf('/partner') === 0) l.href = '/manifest-customer.webmanifest';
+        if (p.indexOf('/explore') === 0) l.href = '/manifest-customer.webmanifest';
         else if (p.indexOf('/master') === 0) l.href = '/manifest-master.webmanifest';
       })();
     </script>
@@ -27,7 +27,7 @@
       (function () {
         var p = '%VITE_SURFACE%' === 'customer' ? '/explore' : '%VITE_SURFACE%' === 'master' ? '/master' : location.pathname;
         // Player app: its own name, logo and colour
-        if (p.indexOf('/explore') === 0 || p.indexOf('/partner') === 0) {
+        if (p.indexOf('/explore') === 0) {
           document.title = 'Turfigo: Book Turfs Near You';
           var ic = document.querySelector('link[rel=icon]'); ic.type = 'image/png'; ic.href = '/icons/player-favicon.png';
           document.querySelector('link[rel=apple-touch-icon]').href = '/icons/player-apple-touch.png';

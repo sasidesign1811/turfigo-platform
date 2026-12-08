@@ -16,7 +16,7 @@ export type Surface = 'master' | 'player' | 'owner'
 export const SURFACE: Surface =
   typeof location === 'undefined' ? 'owner'
   : location.pathname.startsWith('/master') ? 'master'
-  : location.pathname.startsWith('/explore') || location.pathname.startsWith('/partner') ? 'player'
+  : location.pathname.startsWith('/explore') ? 'player'
   : 'owner'
 
 export const db = createClient(URL, ANON_KEY, {

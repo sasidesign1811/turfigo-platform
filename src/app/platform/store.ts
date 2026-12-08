@@ -344,13 +344,6 @@ export async function submitTurf(input: TurfSubmission): Promise<Turf> {
   return turf
 }
 
-/** Lets an applicant check their application by phone (pending turfs are not public). */
-export async function turfStatusByPhone(phone: string): Promise<{ name: string; status: Turf['status']; statusReason?: string }[]> {
-  const { data, error } = await db.rpc('turf_status_by_phone', { p_phone: phone })
-  if (error) return []
-  return (data ?? []).map((r: any) => ({ name: r.name, status: r.status, statusReason: r.status_reason ?? undefined }))
-}
-
 const TURF_COLS: Record<string, string> = {
   name: 'name', ownerName: 'owner_name', ownerPhone: 'owner_phone', ownerEmail: 'owner_email', city: 'city', area: 'area', address: 'address',
   lat: 'lat', lng: 'lng', sports: 'sports', amenities: 'amenities', openHour: 'open_hour', closeHour: 'close_hour', advancePerSlot: 'advance_per_slot',

@@ -7,7 +7,7 @@ with sync_playwright() as p:
     for w,h in [(820,1180),(1280,800),(1920,1080),(360,740)]:
         ctx=b.new_context(viewport={"width":w,"height":h}); pg=ctx.new_page()
         errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-        for path in ["/explore","/explore/bookings","/explore/me","/explore/t/turfigo-arena-anna-nagar","/partner"]:
+        for path in ["/explore","/explore/bookings","/explore/me","/explore/t/turfigo-arena-anna-nagar"]:
             pg.goto(B+path); pg.wait_for_timeout(450); n+=1
             bad=pg.evaluate(js)
             if bad: bad_total+=1; print("OVERFLOW",w,path,bad)

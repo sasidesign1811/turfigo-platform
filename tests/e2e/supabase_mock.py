@@ -103,11 +103,9 @@ with sync_playwright() as p:
     check("player: create_booking called with turf id, court, date and hour array", rpc and rpc[0][2]["p_court"] and rpc[0][2]["p_hours"] == [20] and rpc[0][2]["p_pay"] in ("advance", "full"), rpc)
     page.goto(f"{BASE}/explore/bookings"); page.wait_for_timeout(800)
     check("player: bookings tab shows the booking", "TF-ABC123" in page.locator("body").inner_text())
-    # partner form
-    page.goto(f"{BASE}/partner"); page.wait_for_timeout(500)
-    page.fill("input[autocomplete='name'], input[name=owner], #p-owner", "Owner Name") if page.locator("#p-owner").count() else None
-    ins = page.locator("input:visible")
-    check("partner: form renders", page.get_by_test_id("partner-submit").is_visible())
+    # public partner form is gone: /partner falls back to the player home
+    page.goto(f"{BASE}/partner"); page.wait_for_timeout(700)
+    check("partner: public turf-submission page no longer exists", page.get_by_test_id("partner-submit").count() == 0)
 
     # ───── master ─────
     mctx = b.new_context(viewport={"width": 1366, "height": 800}); mctx.route(re.compile(r".*supabase\.co.*"), handler)
