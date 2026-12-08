@@ -22,6 +22,7 @@ import { AddGroundDialog } from '../common/AddGroundDialog'
 interface BusinessSettingsProps {
   currentUser: {
     role: string
+    name?: string
     businessName?: string
   }
   section: string
@@ -113,6 +114,10 @@ export const BusinessSettings: React.FC<BusinessSettingsProps> = ({
     ...businessSettings,
     basicInfo: {
       ...businessSettings.basicInfo,
+      // The demo profile ships with a placeholder owner; show the signed-in owner instead
+      ownerName: venue.ownerName && venue.ownerName !== 'Rajesh Patel' ? venue.ownerName : (currentUser?.name || venue.ownerName),
+      gstNumber: venue.gstNumber || businessSettings.basicInfo.gstNumber,
+      panNumber: venue.panNumber || businessSettings.basicInfo.panNumber,
       businessName: venue.name || 'Turfigo Arena Anna Nagar',
       address: venue.address || 'Plot 42, 2nd Avenue, Anna Nagar East, Chennai 600102',
       phone: venue.phone || '+91 98401 22334',
@@ -190,7 +195,10 @@ export const BusinessSettings: React.FC<BusinessSettingsProps> = ({
       name: settings.basicInfo.businessName,
       address: settings.basicInfo.address,
       phone: settings.basicInfo.phone,
-      email: settings.basicInfo.email
+      email: settings.basicInfo.email,
+      ownerName: settings.basicInfo.ownerName,
+      gstNumber: settings.basicInfo.gstNumber,
+      panNumber: settings.basicInfo.panNumber
     })
     toast.success('Turfigo venue settings saved successfully!')
   }
