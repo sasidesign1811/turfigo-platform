@@ -1,0 +1,34 @@
+/* Turfigo Player app skin (from the Figma "Turfigo - Booking App" file).
+   Scoped: the class is added to <html> only while a player screen is mounted, so the owner app and Master console are untouched. */
+html.tf-player,
+html.tf-player.dark {
+  --background: #ffffff;
+  --foreground: #2d394e;
+  --card: #ffffff;
+  --card-foreground: #2d394e;
+  --popover: #ffffff;
+  --popover-foreground: #2d394e;
+  --primary: #0551f1;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f4fb;
+  --secondary-foreground: #2d394e;
+  --muted: #f2f4f8;
+  --muted-foreground: #5b6779; /* 5.9:1 on white (the Figma #adadad was 2.3:1) */
+  --accent: #eef3ff;
+  --accent-foreground: #0551f1;
+  --border: rgba(45, 57, 78, 0.14);
+  --input: rgba(45, 57, 78, 0.28);
+  --input-background: #f7f7f7;
+  --ring: #0551f1;
+  --radius: 0.75rem;
+  color-scheme: light;
+}
+html.tf-player,
+html.tf-player body,
+html.tf-player button,
+html.tf-player input,
+html.tf-player textarea,
+html.tf-player select {
+  font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+html.tf-player body { letter-spacing: 0.005em; }

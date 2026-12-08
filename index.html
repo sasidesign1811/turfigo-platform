@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Turfigo" />
+    <meta name="application-name" content="Turfigo" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" id="app-manifest" href="/manifest.webmanifest" />
+    <script>
+      // Each surface installs as its own app: players, Master (internal), and turf partners.
+      (function () {
+        var p = location.pathname, l = document.getElementById('app-manifest');
+        if (p.indexOf('/explore') === 0 || p.indexOf('/partner') === 0) l.href = '/manifest-customer.webmanifest';
+        else if (p.indexOf('/master') === 0) l.href = '/manifest-master.webmanifest';
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B0F19" media="(prefers-color-scheme: dark)" />
+    <title>Turfigo - Turf Management Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      #root {
+        height: 100%;
+        min-height: 100%;
+      }
+    </style>
+  </head>
+  <body class="bg-background text-foreground antialiased selection:bg-primary/20">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

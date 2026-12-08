@@ -1,0 +1,28 @@
+{
+  "appId": "com.turfigo.app",
+  "appName": "Turfigo",
+  "webDir": "dist",
+  "backgroundColor": "#0B0F19",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#0B0F19"
+  },
+  "android": {
+    "backgroundColor": "#0B0F19",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#0551F1",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DEFAULT",
+      "overlaysWebView": true
+    }
+  }
+}
