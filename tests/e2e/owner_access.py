@@ -147,7 +147,7 @@ with sync_playwright() as p:
             "plan": "pro", "commission_rate": 6, "status": "approved", "status_reason": None, "kyc_verified": True, "featured": False,
             "submitted_at": "2026-12-01T00:00:00Z", "decided_at": None, "decided_by": None,
             "courts": [{"id": "c91", "turf_id": "t9", "name": "Court A", "sport": "Football", "type": "5s", "capacity": 10, "price_off_peak": 800, "price_peak": 1300, "active": True}]}
-    OTHER = dict(TURF, id="t8", owner_id="someone-else", slug="not-hers", name="Someone Else Arena", owner_email="x@y.in", owner_phone="9000000000")
+    OTHER = dict(TURF, id="t8", owner_id="someone-else", slug="not-hers", name="Someone Else Arena", owner_email="x@y.in", owner_phone="9000000000", plan="enterprise")
     BOOK = {"id": "b1", "code": "TF-ABC123", "turf_id": "t9", "court_name": "Court A", "sport": "Football", "date": "2026-12-09", "hours": [19], "amount": 1300, "online_paid": 200,
             "pay_at_venue": 1100, "commission": 78, "status": "confirmed", "source": "customer_app", "customer_phone": "9840099999", "customer_name": "Test Player", "created_at": "2026-12-08T07:00:00Z"}
     def plat(route):
@@ -178,6 +178,13 @@ with sync_playwright() as p:
     dp.get_by_role("button", name="Reinstate").first.click(); dp.wait_for_timeout(800)
     dc = [c for c in calls if c[1].endswith("decide_owner")]
     check("detail: a suspended owner can be reinstated from the detail page", dc[-1][2]["p_user"] == "o9" and dc[-1][2]["p_status"] == "approved", dc[-1:])
+    dp.keyboard.press("Escape"); dp.get_by_label("Master navigation").get_by_text("Turfs").click(); dp.wait_for_timeout(600)
+    both = dp.get_by_test_id("turf-row-kick-off-arena").count() == 1 and dp.get_by_test_id("turf-row-not-hers").count() == 1
+    dp.get_by_test_id("plan-filter").click(); dp.get_by_role("option", name=re.compile("^Enterprise")).click(); dp.wait_for_timeout(300)
+    ent = dp.get_by_test_id("turf-row-not-hers").count() == 1 and dp.get_by_test_id("turf-row-kick-off-arena").count() == 0
+    dp.get_by_test_id("plan-filter").click(); dp.get_by_role("option", name=re.compile("^Pro")).click(); dp.wait_for_timeout(300)
+    pro = dp.get_by_test_id("turf-row-kick-off-arena").count() == 1 and dp.get_by_test_id("turf-row-not-hers").count() == 0
+    check("turfs: Plan type filter narrows the list to that plan's turfs", both and ent and pro, (both, ent, pro))
     b.close()
 
 print("\nconsole/page errors:", errors[:8])

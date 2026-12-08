@@ -21,6 +21,7 @@ export const TurfsScreen: React.FC<Props> = ({ user, initialFilter }) => {
   const s = usePlatform()
   const [tab, setTab] = useState(initialFilter && ['all', 'pending', 'approved', 'inactive', 'rejected'].includes(initialFilter) ? initialFilter : 'all')
   const [pay, setPay] = useState('all')
+  const [planFilter, setPlanFilter] = useState('all')
   const [q, setQ] = useState('')
   // The owner page can send you straight to one turf: the filter is then that turf's id
   const [openId, setOpenId] = useState<string | null>(() => (initialFilter && s.turfs.some(t => t.id === initialFilter) ? initialFilter : null))
@@ -43,9 +44,10 @@ export const TurfsScreen: React.FC<Props> = ({ user, initialFilter }) => {
     return s.turfs
       .filter(t => tab === 'all' || t.status === tab)
       .filter(t => pay === 'all' || turfPaymentState(s, t.id) === pay)
+      .filter(t => planFilter === 'all' || t.plan === planFilter)
       .filter(t => !needle || `${t.name} ${t.area} ${t.ownerName} ${t.ownerPhone} ${t.sports.join(' ')}`.toLowerCase().includes(needle))
       .sort((a, b) => (a.status === 'pending' ? -1 : 0) - (b.status === 'pending' ? -1 : 0) || b.submittedAt.localeCompare(a.submittedAt))
-  }, [s, tab, pay, q])
+  }, [s, tab, pay, planFilter, q])
 
   const open = s.turfs.find(t => t.id === openId) ?? null
 
@@ -69,6 +71,15 @@ export const TurfsScreen: React.FC<Props> = ({ user, initialFilter }) => {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Search turf, area, owner, phone…" className="pl-9" aria-label="Search turfs" />
           </div>
+          <Select value={planFilter} onValueChange={setPlanFilter}>
+            <SelectTrigger className="sm:w-44" aria-label="Plan type filter" data-testid="plan-filter"><SelectValue placeholder="Plan type" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All plans</SelectItem>
+              {s.plans.map(p => (
+                <SelectItem key={p.key} value={p.key}>{p.name} · {s.turfs.filter(t => t.plan === p.key).length}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select value={pay} onValueChange={setPay}>
             <SelectTrigger className="sm:w-48" aria-label="Payment filter"><SelectValue placeholder="Payment" /></SelectTrigger>
             <SelectContent>
@@ -110,7 +121,7 @@ export const TurfsScreen: React.FC<Props> = ({ user, initialFilter }) => {
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={t.status} />
                       {(t.status === 'approved' || t.status === 'inactive') && <PayBadge status={ps} />}
-                      <span className="text-xs rounded-full border px-2.5 py-0.5 capitalize bg-background">{t.plan}</span>
+                      <span className="text-xs rounded-full border px-2.5 py-0.5 capitalize bg-background">{s.plans.find(p => p.key === t.plan)?.name ?? t.plan}</span>
                     </div>
                     {(t.status === 'approved' || t.status === 'inactive') && (
                       <div className="text-right text-xs text-muted-foreground basis-full sm:basis-auto">
