@@ -158,7 +158,7 @@ with sync_playwright() as p:
             if route.request.method == "PATCH": PEND.update(json.loads(route.request.post_data or "{}")); return fulfil(route, 204, None)
             return fulfil(route, 200, [TURF, OTHER, PEND])
         if "/rest/v1/platform_bookings" in u: return fulfil(route, 200, [BOOK])
-        if "/rest/v1/plans" in u: return fulfil(route, 200, [{"key": "lite", "name": "Lite", "monthly_price": 999, "commission_rate": 8, "locations_included": 1, "extra_location_price": None}, {"key": "pro", "name": "Pro", "monthly_price": 2499, "commission_rate": 5, "locations_included": 1, "extra_location_price": None}, {"key": "scale", "name": "Scale", "monthly_price": 7999, "commission_rate": 3, "locations_included": 5, "extra_location_price": 999}])
+        if "/rest/v1/plans" in u: return fulfil(route, 200, [{"key": "lite", "name": "Lite", "monthly_price": 999, "commission_rate": 8, "locations_included": 1, "extra_location_price": 999}, {"key": "pro", "name": "Pro", "monthly_price": 2499, "commission_rate": 5, "locations_included": 1, "extra_location_price": 1499}, {"key": "scale", "name": "Scale", "monthly_price": 7999, "commission_rate": 3, "locations_included": 5, "extra_location_price": 999}])
         return handler(route)
     state["invites"].append({"id": "i1", "label": "Meena S invite", "max_uses": 1, "uses": 1, "expires_at": None, "revoked": False, "created_by": "Sasi", "created_at": "2026-12-07T05:00:00Z"})
     dctx = b.new_context(viewport={"width": 1366, "height": 900}); dctx.route(re.compile(r".*supabase\.co.*"), plat)

@@ -131,7 +131,11 @@ export const BillingSubscription: React.FC<BillingSubscriptionProps> = ({ curren
       ...p,
       monthlyPrice: l.price,
       yearlyPrice: l.price * 10,
-      features: [...p.features, `${l.commission}% fee on bookings the Turfigo player app brings you (0% on your own customers)`],
+      features: [
+        `${l.included} location${l.included === 1 ? '' : 's'} included${l.extra !== null ? ` · ₹${l.extra.toLocaleString()}/month for each extra location` : ''}`,
+        ...p.features.filter(f => !/included|per extra/i.test(f)),
+        `${l.commission}% fee on bookings the Turfigo player app brings you (0% on your own customers)`,
+      ],
     }
   })
   const currentPlan = plans.find(p => p.id === 'pro') // Mock current plan
@@ -363,7 +367,8 @@ export const BillingSubscription: React.FC<BillingSubscriptionProps> = ({ curren
                   {[
                     { feature: 'Court Management', lite: '2 courts', pro: '10 courts', scale: 'Unlimited' },
                     { feature: 'Monthly Bookings', lite: '150', pro: 'Unlimited', scale: 'Unlimited' },
-                    { feature: 'Locations', lite: '1', pro: '1', scale: '5 included' },
+                    { feature: 'Locations included', lite: '1', pro: '1', scale: '5' },
+                    { feature: 'Each extra location', lite: live.lite?.extra != null ? `₹${live.lite.extra}/mo` : '₹999/mo', pro: live.pro?.extra != null ? `₹${live.pro.extra.toLocaleString()}/mo` : '₹1,499/mo', scale: live.scale?.extra != null ? `₹${live.scale.extra}/mo` : '₹999/mo' },
                     { feature: 'Turfigo player-app fee', lite: live.lite ? `${live.lite.commission}%` : '8%', pro: live.pro ? `${live.pro.commission}%` : '5%', scale: live.scale ? `${live.scale.commission}%` : '3%' },
                     { feature: 'Customer Analytics', lite: 'Basic', pro: 'Advanced', scale: 'Enterprise' },
                     { feature: 'Staff Management', lite: '×', pro: '✓', scale: '✓' },
