@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Activity, AlertCircle, Building2, CalendarCheck, Eye, EyeOff, Gauge, Grid2X2, IndianRupee, Loader2, LogOut, ShieldCheck, Users
+  Activity, AlertCircle, Building2, CalendarCheck, Eye, EyeOff, Gauge, Grid2X2, IndianRupee, Loader2, LogOut, ShieldCheck, UserCheck, Users
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../components/ui/button'
@@ -19,6 +19,7 @@ import {
   type MasterSection,
 } from '../platform/store'
 import { OverviewScreen } from './OverviewScreen'
+import { OwnersScreen } from './OwnersScreen'
 import { TurfsScreen } from './TurfsScreen'
 import { FinanceScreen } from './FinanceScreen'
 import { BookingsScreen } from './BookingsScreen'
@@ -28,6 +29,7 @@ import { ActivityScreen } from './ActivityScreen'
 
 const NAV: { id: MasterSection; label: string; icon: React.ElementType }[] = [
   { id: 'overview', label: 'Overview', icon: Gauge },
+  { id: 'owners', label: 'Owners', icon: UserCheck },
   { id: 'turfs', label: 'Turfs', icon: Building2 },
   { id: 'finance', label: 'Finance', icon: IndianRupee },
   { id: 'bookings', label: 'Bookings', icon: CalendarCheck },
@@ -128,6 +130,7 @@ const MasterShell: React.FC<{ user: MasterUser; onLogout: () => void }> = ({ use
     <AnimatePresence mode="wait" initial={false}>
       <motion.div key={section + (nav.filter ?? '')} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
         {section === 'overview' && <OverviewScreen user={user} go={go} />}
+        {section === 'owners' && <OwnersScreen user={user} />}
         {section === 'turfs' && <TurfsScreen user={user} initialFilter={nav.filter} />}
         {section === 'finance' && <FinanceScreen user={user} initialFilter={nav.filter} />}
         {section === 'bookings' && <BookingsScreen user={user} />}

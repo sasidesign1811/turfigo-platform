@@ -14,6 +14,7 @@ const PublicBookingPage = React.lazy(() =>
 const MasterApp = React.lazy(() => import('./master/MasterApp').then(m => ({ default: m.MasterApp })))
 const CustomerApp = React.lazy(() => import('./customer/CustomerApp').then(m => ({ default: m.CustomerApp })))
 const PartnerApply = React.lazy(() => import('./customer/PartnerApply').then(m => ({ default: m.PartnerApply })))
+const OwnerJoin = React.lazy(() => import('./components/screens/OwnerJoin').then(m => ({ default: m.OwnerJoin })))
 
 const RouteFallback = () => (
   <div className="min-h-dvh bg-background flex items-center justify-center">
@@ -21,130 +22,83 @@ const RouteFallback = () => (
   </div>
 )
 import { Toaster } from './components/ui/sonner'
-import { supabase } from './lib/supabase'
-import { signIn, signOut, getCurrentUser, convertProfileToUser } from './lib/auth'
+import { signIn, signOut, getCurrentUser, convertProfileToUser, type AuthResponse, type OwnerGate } from './lib/auth'
 import { userRoles } from './data/mockData'
-import { platformSignIn, platformSignOut } from './platform/store'
+import { hydrate } from './platform/store'
+import { db } from './platform/db'
+import { OwnerGateScreen } from './components/screens/OwnerGateScreen'
 
 function FullApp() {
   const location = useLocation()
   const [currentView, setCurrentView] = useState<'login' | 'dashboard'>('login')
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [gate, setGate] = useState<OwnerGate | null>(null)
   const [currentUser, setCurrentUser] = useState({
     id: '',
-    name: 'Rajesh Patel',
-    email: 'admin@gmail.com',
+    name: '',
+    email: '',
     role: userRoles.TURF_OWNER,
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face',
-    businessName: 'Elite Sports Complex',
-    businessId: 'elite-001',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face',
+    businessName: '',
+    businessId: '',
     permissions: ['all']
   })
 
-  // Check for existing session
-  useEffect(() => {
-    checkAuthState()
-    
-    let subscription: any
-    try {
-      const { data: { subscription: sub } } = supabase.auth.onAuthStateChange(async (event, session) => {
-        try {
-          if (event === 'SIGNED_IN' && session) {
-            const profile = await getCurrentUser()
-            if (profile) {
-              const user = convertProfileToUser(profile)
-              setCurrentUser(user)
-              setIsAuthenticated(true)
-              setCurrentView('dashboard')
-            }
-          } else if (event === 'SIGNED_OUT') {
-            setIsAuthenticated(false)
-            setCurrentView('login')
-          }
-        } catch (error) {
-          console.error('Auth state change error:', error)
-        }
-        setIsLoading(false)
-      })
-      subscription = sub
-    } catch (error) {
-      console.error('Failed to set up auth listener:', error)
-      setIsLoading(false)
-    }
-
-    return () => {
-      if (subscription) {
-        subscription.unsubscribe()
-      }
-    }
-  }, [])
-
-  const checkAuthState = async () => {
-    try {
-      // Check for mock user first for offline / demo speed
-      const mockUser = localStorage.getItem('turfigo_mock_user')
-      if (mockUser) {
-        const profile = JSON.parse(mockUser)
-        const user = convertProfileToUser(profile)
-        setCurrentUser(user)
-        setIsAuthenticated(true)
-        setCurrentView('dashboard')
-        setIsLoading(false)
-        return
-      }
-
-      // Try Supabase session
-      const { data: { session } } = await supabase.auth.getSession()
-      if (session) {
-        const profile = await getCurrentUser()
-        if (profile) {
-          const user = convertProfileToUser(profile)
-          setCurrentUser(user)
-          setIsAuthenticated(true)
-          setCurrentView('dashboard')
-          setIsLoading(false)
-          return
-        }
-      }
-    } catch (error) {
-      console.error('Error checking auth state:', error)
-    } finally {
-      setIsLoading(false)
+  const applyAuth = (r: AuthResponse | null) => {
+    if (r?.success && r.user) {
+      setCurrentUser(convertProfileToUser(r.user))
+      setGate(null)
+      setIsAuthenticated(true)
+      setCurrentView('dashboard')
+      void hydrate()
+    } else {
+      setGate(r?.success && r.gate ? r.gate : null)
+      setIsAuthenticated(false)
+      setCurrentView('login')
     }
   }
 
-  const handleLogin = async (credentials: { email: string; password: string; role?: string }) => {
+  const restore = async () => {
+    try { applyAuth(await getCurrentUser()) }
+    catch (error) { console.error('Error checking auth state:', error) }
+    finally { setIsLoading(false) }
+  }
+
+  // Restore a saved session; drop back to sign-in if it ends (sign-out, expiry)
+  useEffect(() => {
+    void restore()
+    const { data: { subscription } } = db.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') applyAuth(null) })
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const handleLogin = async (credentials: { email: string; password: string }) => {
     try {
       const result = await signIn(credentials)
-      
-      if (result.success && result.user) {
-        const user = convertProfileToUser(result.user)
-        setCurrentUser(user)
-        setIsAuthenticated(true)
-        setCurrentView('dashboard')
-        localStorage.setItem('turfigo_current_user', JSON.stringify(result.user))
-        void platformSignIn(credentials.email, credentials.password)
-        return { success: true }
-      } else {
-        return { success: false, error: result.error || 'Login failed' }
-      }
-    } catch (error) {
+      if (!result.success) return { success: false, error: result.error || 'Login failed' }
+      applyAuth(result)
+      return { success: true }
+    } catch {
       return { success: false, error: 'An unexpected error occurred' }
     }
   }
 
   const handleLogout = async () => {
-    try {
-      await signOut()
-      void platformSignOut()
-      setIsAuthenticated(false)
-      setCurrentView('login')
-      localStorage.removeItem('turfigo_current_user')
-      localStorage.removeItem('turfigo_mock_user')
-    } catch (error) {
-      console.error('Error logging out:', error)
-    }
+    await signOut()
+    void hydrate()
+    applyAuth(null)
+  }
+
+  // Turf owners open their personal invite link here (created in the Master console)
+  if (location.pathname.startsWith('/join')) {
+    return (
+      <div className="min-h-dvh bg-background">
+        <React.Suspense fallback={<RouteFallback />}>
+          <OwnerJoin />
+        </React.Suspense>
+        <Toaster position="top-center" richColors closeButton />
+      </div>
+    )
   }
 
   // Master console (internal: Sasi + staff). /superadmin is kept as an alias.
@@ -210,6 +164,10 @@ function FullApp() {
     )
   }
 
+  if (gate) {
+    return <OwnerGateScreen gate={gate} onSignOut={handleLogout} onRecheck={() => void restore()} />
+  }
+
   return (
     <div className="min-h-dvh bg-background">
       <AnimatePresence mode="wait">
@@ -224,7 +182,7 @@ function FullApp() {
             <LoginScreen onLogin={handleLogin} />
             <p className="text-center text-xs text-muted-foreground pb-6 -mt-2">
               Looking to book a turf? <a className="text-primary font-medium" href="/explore">Open the player app</a>
-              {' · '}Own a turf? <a className="text-primary font-medium" href="/partner">List it on Turfigo</a>
+              {' · '}New turf owner? Ask Turfigo for your personal invite link.
             </p>
           </motion.div>
         ) : (

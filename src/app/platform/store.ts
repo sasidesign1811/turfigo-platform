@@ -259,13 +259,13 @@ export async function verifyMasterSession(): Promise<MasterUser | null> {
   return user
 }
 
-export type MasterSection = 'overview' | 'turfs' | 'finance' | 'bookings' | 'team' | 'activity'
+export type MasterSection = 'overview' | 'owners' | 'turfs' | 'finance' | 'bookings' | 'team' | 'activity'
 
 const ACCESS: Record<MasterRole, MasterSection[]> = {
-  owner: ['overview', 'turfs', 'finance', 'bookings', 'team', 'activity'],
+  owner: ['overview', 'owners', 'turfs', 'finance', 'bookings', 'team', 'activity'],
   finance: ['overview', 'finance', 'bookings'],
   support: ['overview', 'turfs', 'bookings'],
-  onboarding: ['overview', 'turfs'],
+  onboarding: ['overview', 'owners', 'turfs'],
 }
 
 export const canAccess = (role: MasterRole, section: MasterSection) => ACCESS[role].includes(section)
