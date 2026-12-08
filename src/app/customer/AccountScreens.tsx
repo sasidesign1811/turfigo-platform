@@ -23,7 +23,7 @@ export const BookingsScreen: React.FC = () => {
   const [cancelFor, setCancelFor] = useState<PlatformBooking | null>(null)
   const today = todayStr()
 
-  const mine = useMemo(() => s.bookings.filter(b => b.customerPhone === phone && b.source === 'customer_app'), [s.bookings, phone])
+  const mine = useMemo(() => s.bookings.filter(b => b.customerPhone === phone && b.source !== 'owner_counter'), [s.bookings, phone])
   const isUpcoming = (b: PlatformBooking) => b.status === 'confirmed' && (b.date > today || (b.date === today && Math.max(...b.hours) >= new Date().getHours()))
   const list = mine.filter(b => (tab === 'upcoming' ? isUpcoming(b) : !isUpcoming(b))).sort((a, b) => (tab === 'upcoming' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)))
 

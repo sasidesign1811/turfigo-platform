@@ -57,6 +57,12 @@ def handler(route):
         state["bookings"].append(row)
         for h in body["p_hours"]: state["taken"].append({"turf_id": body["p_turf"], "court_name": body["p_court"], "date": body["p_date"], "hour": h})
         return fulfil(route, 200, row)
+    if path.startswith("/rest/v1/rpc/create_link_booking"):
+        if state["kind"] != "player": return fulfil(route, 400, {"message": "Verify your phone number to book"})
+        row = {"id": "b-link", "code": "TF-LNK001", "turf_id": body["p_turf"], "court_id": "c", "court_name": body["p_court"], "sport": "Football", "customer_id": "p1", "customer_name": body["p_name"], "customer_phone": "+91 9840012345",
+               "date": body["p_date"], "hours": body["p_hours"], "amount": 800, "online_paid": 200, "pay_at_venue": 600, "commission": 0, "status": "confirmed", "source": "public_link",
+               "payment_ref": None, "refund_amount": None, "cancelled_at": None, "owner_booking_id": None, "created_at": "2026-12-08T00:00:00Z"}
+        state["bookings"].append(row); return fulfil(route, 200, row)
     if path.startswith("/rest/v1/rpc/submit_turf"): return fulfil(route, 200, {"id": body["p"]["id"], "slug": body["p"]["slug"]})
     if path.startswith("/rest/v1/rpc/turf_status_by_phone"): return fulfil(route, 200, [{"name": "Perungudi Pitch", "status": "pending", "status_reason": None, "submitted_at": "2026-11-01T00:00:00Z"}])
     if path.startswith("/rest/v1/rpc/"): return fulfil(route, 204, "")
@@ -129,6 +135,26 @@ with sync_playwright() as p:
     check("master: approval recorded in the audit log", len(audit) >= 1)
     mp.reload(); mp.get_by_text("Needs your attention").wait_for(timeout=8000)
     check("master: session survives reload", True)
+    # ───── public booking link (owner origin) ─────
+    state["bookings"] = []; state["kind"] = None
+    state["turfs"] = state["turfs"] + [dict(turf("t4", "turfigo-ecr", "Turfigo ECR", "approved", 12.9, 80.25, loc="loc-2"))]
+    lctx = b.new_context(viewport={"width": 390, "height": 844}); lctx.route(re.compile(r".*supabase\.co.*"), handler)
+    lp = lctx.new_page(); hook(lp, "link")
+    lp.goto(f"{BASE}/book/turfigo-ecr"); lp.wait_for_timeout(1500)
+    check("link: /book/<slug> opens that venue (not always the first)", "Turfigo ECR" in lp.locator("body").inner_text())
+    lp.locator("button:not([disabled])").filter(has_text=re.compile(r"^\s*\d{1,2}(:00)?\s*(AM|PM)", re.I)).first.click()
+    lp.get_by_role("button", name=re.compile("Proceed to Book")).click()
+    lp.get_by_label("OTP").wait_for()
+    lp.get_by_placeholder("e.g. Karthik Narayanan").first.fill("Link Player")
+    lp.get_by_placeholder("98402 11223").first.fill("9840012345")
+    lp.get_by_label("OTP").fill("123456")
+    lp.get_by_role("button", name=re.compile("Confirm Booking")).click()
+    lp.get_by_text("TF-LNK001").first.wait_for(timeout=8000)
+    check("link: booking confirmed with the server's code", True)
+    lb = [c for c in calls if c[1].endswith("rpc/create_link_booking")]
+    check("link: saved through create_link_booking with turf, court, date, hours", lb and lb[0][2]["p_turf"] == "t4" and lb[0][2]["p_hours"] and lb[0][2]["p_pay"] in ("advance", "full"), lb)
+    check("link: phone verified through player-login first", any(c[1].endswith("functions/v1/player-login") for c in calls))
+    check("link: booking is on the server with source public_link and 0 commission", state["bookings"] and state["bookings"][0]["source"] == "public_link" and state["bookings"][0]["commission"] == 0)
     b.close()
 
 print("\nconsole/page errors:", [e for e in errors][:8])

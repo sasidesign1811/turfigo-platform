@@ -34,7 +34,8 @@ export const PlatformBridge = () => {
       })
       const blocks: { courtName: string; date: string; hour: number }[] = []
       for (const b of bookings) {
-        if (b.status === 'cancelled' || b.bookedVia === 'customer_app') continue
+        // Bookings that came from the platform (player app or your link) are already locked there; only your own counter sales need blocking
+        if (b.status === 'cancelled' || b.bookedVia === 'customer_app' || b.notes?.startsWith('Booked on your booking link') || platformState.bookings.some(p => p.ownerBookingId === b.bookingId)) continue
         if ((b.locationId || 'loc-1') !== loc.id) continue
         for (const hour of parseSlotString(b.timeSlot || '')) blocks.push({ courtName: b.courtName, date: b.date, hour })
       }
@@ -44,7 +45,7 @@ export const PlatformBridge = () => {
 
   useEffect(() => {
     for (const pb of platformState.bookings) {
-      if (pb.source !== 'customer_app') continue
+      if (pb.source === 'owner_counter') continue
       const turf = platformState.turfs.find(t => t.id === pb.turfId)
       if (!turf?.locationId) continue
       const loc = locations.find(l => l.id === turf.locationId)
@@ -69,8 +70,8 @@ export const PlatformBridge = () => {
           paymentStatus: pb.payAtVenue === 0 ? 'paid' : 'partial',
           paymentMethod: 'Online',
           status: 'confirmed',
-          bookedVia: 'customer_app',
-          notes: `Booked on the Turfigo app (${pb.code})`,
+          bookedVia: pb.source === 'public_link' ? 'public_link' : 'customer_app',
+          notes: pb.source === 'public_link' ? `Booked on your booking link (${pb.code})` : `Booked on the Turfigo app (${pb.code})`,
         })
         platform.markBookingImported(pb.id, created.bookingId)
       } else if (pb.status === 'cancelled' && pb.ownerBookingId !== 'seed') {
@@ -80,7 +81,7 @@ export const PlatformBridge = () => {
     }
     // Owner cancelled an app booking → free the slot on the platform and refund the player
     for (const ob of bookings) {
-      if (ob.bookedVia !== 'customer_app' || ob.status !== 'cancelled') continue
+      if ((ob.bookedVia !== 'customer_app' && ob.bookedVia !== 'public_link') || ob.status !== 'cancelled') continue
       const pb = platformState.bookings.find(p => p.ownerBookingId === ob.bookingId)
       if (pb && pb.status !== 'cancelled') platform.cancelBooking(pb.id, 'Turf owner', { fullRefund: true })
     }

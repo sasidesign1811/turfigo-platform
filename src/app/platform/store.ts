@@ -654,7 +654,7 @@ export function platformMetrics(s: PlatformState, today = todayStr()) {
   const turfs = s.turfs
   const live = turfs.filter(t => t.status === 'approved')
   const month = monthOf(today)
-  const appBookings = s.bookings.filter(b => b.source === 'customer_app' && b.status !== 'cancelled')
+  const appBookings = s.bookings.filter(b => b.source !== 'owner_counter' && b.status !== 'cancelled')
   const monthBookings = appBookings.filter(b => monthOf(b.date) === month)
   const invoices = s.invoices
   const monthInvoices = invoices.filter(i => i.period === month)
@@ -684,7 +684,7 @@ export function platformMetrics(s: PlatformState, today = todayStr()) {
 }
 
 function turfLedgerBalance(s: PlatformState, turfId: string) {
-  const live = s.bookings.filter(b => b.turfId === turfId && b.source === 'customer_app' && b.status !== 'cancelled')
+  const live = s.bookings.filter(b => b.turfId === turfId && b.source !== 'owner_counter' && b.status !== 'cancelled')
   const owed = Math.max(0, live.reduce((a, b) => a + b.onlinePaid, 0) - live.reduce((a, b) => a + b.commission, 0))
   const settled = s.payouts.filter(p => p.turfId === turfId).reduce((a, p) => a + p.amount, 0)
   return Math.max(0, owed - settled)

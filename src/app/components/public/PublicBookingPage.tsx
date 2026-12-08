@@ -39,13 +39,23 @@ import { Input } from '../ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card'
 import { Badge } from '../ui/badge'
 import { toast } from 'sonner'
+import * as platform from '../../platform/store'
+import { createLinkBooking, verifyBooker } from '../../platform/linkBooking'
+import { parseSlotString, slotLabel } from '../../platform/utils'
 
 export const PublicBookingPage: React.FC = () => {
-  const { venue, bookings, addBooking, checkSlotConflict, locations, getWhatsAppShareLink } = useTurfigoStore()
+  const { venue, bookings, checkSlotConflict, locations, getWhatsAppShareLink } = useTurfigoStore()
 
   // Location selector for multi-venue booking
-  const [selectedLocationId, setSelectedLocationId] = useState<string>('loc-1')
-  const currentVenue = useMemo(() => {
+  // The link names the venue (/book/<slug>); open that one, not always the first
+  const urlSlug = useMemo(() => (window.location.pathname.match(/^\/book\/([^/?#]+)/)?.[1] ?? '').toLowerCase(), [])
+  const [selectedLocationId, setSelectedLocationId] = useState<string>(() => {
+    const hit = Array.isArray(locations) ? locations.find(l => (l.slug || '').toLowerCase() === urlSlug) : undefined
+    return hit?.id || 'loc-1'
+  })
+  const platformState = platform.usePlatform()
+  useEffect(() => { void platform.hydrate() }, [])
+  const baseVenue = useMemo(() => {
     const list = Array.isArray(locations) && locations.length > 0 ? locations : [
       {
         id: "loc-1",
@@ -68,6 +78,26 @@ export const PublicBookingPage: React.FC = () => {
     ]
     return list.find(l => l.id === selectedLocationId) || list[0]
   }, [locations, selectedLocationId])
+
+  // Courts, prices, hours and advance come from the platform's own record of this venue: it is what the server prices and locks bookings against
+  const platformTurf = platformState.turfs.find(t => t.locationId === baseVenue?.id && t.status === 'approved')
+  const turfSig = platformTurf ? JSON.stringify([platformTurf.id, platformTurf.name, platformTurf.openHour, platformTurf.closeHour, platformTurf.advancePerSlot, platformTurf.courts]) : ''
+  const currentVenue = useMemo(() => {
+    if (!platformTurf) return baseVenue
+    const pad = (h: number) => `${String(h).padStart(2, '0')}:00`
+    return {
+      ...baseVenue,
+      name: platformTurf.name, openTime: pad(platformTurf.openHour), closeTime: pad(platformTurf.closeHour), tokenAdvanceAmount: platformTurf.advancePerSlot,
+      courts: platformTurf.courts.map(c => ({ id: c.id, name: c.name, sport: c.sport, type: c.type, capacity: c.capacity, priceOffPeak: c.priceOffPeak, pricePeak: c.pricePeak, status: 'Active' as const })),
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseVenue, turfSig])
+
+  // A slot is taken if the server says so (bookings from any device) — the server also re-checks when you confirm
+  const isSlotTaken = (courtName: string, date: string, slot: string) => {
+    if (!platformTurf) return checkSlotConflict(courtName, date, slot)
+    return parseSlotString(slot).some(h => platformState.blocks.some(b => b.turfId === platformTurf.id && b.courtName === courtName && b.date === date && b.hour === h))
+  }
 
   // Booking Flow State
   const [selectedSport, setSelectedSport] = useState<string>('All')
@@ -111,8 +141,7 @@ export const PublicBookingPage: React.FC = () => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
   const [playerName, setPlayerName] = useState('')
   const [playerPhone, setPlayerPhone] = useState('')
-  const [playerEmail, setPlayerEmail] = useState('')
-  const [playerNotes, setPlayerNotes] = useState('')
+  const [playerOtp, setPlayerOtp] = useState('')
   const [paymentOption, setPaymentOption] = useState<'advance' | 'full'>('advance')
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'Card'>('UPI')
   const [isProcessing, setIsProcessing] = useState(false)
@@ -225,66 +254,53 @@ export const PublicBookingPage: React.FC = () => {
     setTimeout(() => setCopiedLink(false), 2000)
   }
 
-  // Handle Booking Submission
-  const handleConfirmReservation = (e: React.FormEvent) => {
+  // Handle Booking Submission: a real booking, saved on the server and locked against double-booking
+  const handleConfirmReservation = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!playerName.trim()) {
-      toast.error("Please enter your name")
-      return
-    }
-    if (!playerPhone.trim() || playerPhone.replace(/\D/g, '').length < 10) {
-      toast.error("Please enter a valid 10-digit mobile number")
-      return
-    }
-    if (selectedSlots.length === 0) {
-      toast.error("Please select at least one available slot")
-      return
-    }
-
-    // Double check conflict before reserving
+    if (!playerName.trim()) { toast.error("Please enter your name"); return }
+    if (!playerPhone.trim() || playerPhone.replace(/\D/g, '').length < 10) { toast.error("Please enter a valid 10-digit mobile number"); return }
+    if (selectedSlots.length === 0) { toast.error("Please select at least one available slot"); return }
+    if (!platformTurf) { toast.error("Online booking isn't open for this venue yet. Please contact the venue."); return }
     for (const slot of selectedSlots) {
-      if (checkSlotConflict(selectedCourt.name, selectedDate, slot)) {
-        toast.error(`Slot ${slot} was just booked by another player. Please choose a different slot.`)
-        return
-      }
+      if (isSlotTaken(selectedCourt.name, selectedDate, slot)) { toast.error(`Slot ${slot} was just booked by another player. Please choose a different slot.`); return }
     }
 
     setIsProcessing(true)
+    const v = await verifyBooker(playerPhone, playerOtp, playerName.trim())
+    if (!v.ok) { setIsProcessing(false); toast.error(v.error ?? 'Could not verify your number'); return }
+    const hours = selectedSlots.flatMap(sl => parseSlotString(sl))
+    const r = await createLinkBooking({ turfId: platformTurf.id, courtName: selectedCourt.name, date: selectedDate, hours, payOption: paymentOption, customerName: playerName.trim() })
+    setIsProcessing(false)
+    if (!r.ok || !r.booking) { void platform.hydrate(); toast.error(r.error ?? 'Could not confirm the booking. Please try again.'); return }
 
-    setTimeout(() => {
-      const joinedSlots = selectedSlots.join(', ')
-      const advancePaid = paymentOption === 'advance' ? totalPricing.tokenAdvance : totalPricing.total
-      const remainingBalance = totalPricing.total - advancePaid
-      const paymentStatus = remainingBalance === 0 ? 'paid' : 'partial'
-
-      const newBooking = addBooking({
-        locationId: currentVenue.id,
-        locationName: currentVenue.name,
-        customerName: playerName.trim(),
-        customerPhone: playerPhone.trim(),
-        customerEmail: playerEmail.trim() || undefined,
-        sport: selectedCourt.sport,
-        courtName: selectedCourt.name,
-        date: selectedDate,
-        timeSlot: joinedSlots,
-        duration: 60 * selectedSlots.length,
-        amount: totalPricing.total,
-        advancePaid,
-        remainingBalance,
-        paymentStatus,
-        paymentMethod: paymentMethod === 'UPI' ? 'UPI' : 'Card',
-        status: 'confirmed',
-        bookedVia: 'public_link',
-        notes: playerNotes.trim() ? `${playerNotes.trim()} (${paymentOption === 'advance' ? 'Token Advance Paid' : 'Paid in Full'})` : undefined
-      })
-
-      setIsProcessing(false)
-      setConfirmedBooking(newBooking)
-      setIsCheckoutOpen(false)
-      setSelectedSlots([])
-      toast.success("Slot Confirmed! Your digital booking ticket is ready.")
-    }, 900)
+    const pb = r.booking
+    setConfirmedBooking({
+      id: pb.id,
+      bookingId: pb.code,
+      locationId: currentVenue.id,
+      locationName: platformTurf.name,
+      customerName: pb.customerName,
+      customerPhone: pb.customerPhone,
+      sport: pb.sport,
+      courtName: pb.courtName,
+      date: pb.date,
+      timeSlot: pb.hours.map(slotLabel).join(', '),
+      duration: 60 * pb.hours.length,
+      amount: pb.amount,
+      advancePaid: pb.onlinePaid,
+      remainingBalance: pb.payAtVenue,
+      paymentStatus: pb.payAtVenue === 0 ? 'paid' : 'partial',
+      paymentMethod: 'Online',
+      status: 'confirmed',
+      bookedVia: 'public_link',
+      createdAt: pb.createdAt,
+    })
+    setIsCheckoutOpen(false)
+    setSelectedSlots([])
+    setPlayerOtp('')
+    void platform.hydrate()
+    toast.success("Slot Confirmed! Your digital booking ticket is ready.")
   }
 
   // Sport Icon/Emoji Helper
@@ -569,7 +585,7 @@ export const PublicBookingPage: React.FC = () => {
                     </div>
 
                     <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                      {court.description || 'Championship turf with shock-absorbent cushioning and player dugouts.'}
+                      {(court as { description?: string }).description || 'Championship turf with shock-absorbent cushioning and player dugouts.'}
                     </p>
                   </div>
 
@@ -742,7 +758,7 @@ export const PublicBookingPage: React.FC = () => {
           {/* Time Slots Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
             {displayedSlots.map(({ slot, isPeak, label }) => {
-              const isBooked = checkSlotConflict(selectedCourt.name, selectedDate, slot)
+              const isBooked = isSlotTaken(selectedCourt.name, selectedDate, slot)
               const isSelected = selectedSlots.includes(slot)
               const rate = isPeak ? selectedCourt.pricePeak : selectedCourt.priceOffPeak
 
@@ -955,30 +971,21 @@ export const PublicBookingPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs font-bold text-foreground block mb-1.5">
-                        Email Address <span className="text-muted-foreground font-normal">(Optional)</span>
-                      </label>
-                      <Input
-                        type="email"
-                        placeholder="player@gmail.com"
-                        value={playerEmail}
-                        onChange={e => setPlayerEmail(e.target.value)}
-                        className="h-11 rounded-xl text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-bold text-foreground block mb-1.5">
-                        Team / Notes <span className="text-muted-foreground font-normal">(Optional)</span>
-                      </label>
-                      <Input
-                        placeholder="e.g. Chennai FC, need balls"
-                        value={playerNotes}
-                        onChange={e => setPlayerNotes(e.target.value)}
-                        className="h-11 rounded-xl text-xs"
-                      />
-                    </div>
+                  <div>
+                    <label className="text-xs font-bold text-foreground block mb-1.5">
+                      Verification code (OTP) <span className="text-red-500">*</span>
+                      <span className="text-[11px] font-normal text-muted-foreground ml-1">Confirms this number is yours</span>
+                    </label>
+                    <Input
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="6-digit code"
+                      value={playerOtp}
+                      onChange={e => setPlayerOtp(e.target.value.replace(/\D/g, ''))}
+                      className="h-11 rounded-xl text-sm font-semibold tracking-widest"
+                      aria-label="OTP"
+                    />
+                    <p className="text-[11px] text-muted-foreground mt-1">SMS delivery is being connected. For now use the demo code 123456.</p>
                   </div>
                 </div>
 

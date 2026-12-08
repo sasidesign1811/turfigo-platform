@@ -6,7 +6,7 @@ export type TurfStatus = 'pending' | 'approved' | 'rejected' | 'inactive'
 export type PlanKey = 'lite' | 'pro' | 'scale'
 export type InvoiceStatus = 'paid' | 'unpaid' | 'overdue'
 export type BookingStatus = 'confirmed' | 'completed' | 'cancelled'
-export type BookingSource = 'customer_app' | 'owner_counter'
+export type BookingSource = 'customer_app' | 'public_link' | 'owner_counter'
 export type MasterRole = 'owner' | 'finance' | 'support' | 'onboarding'
 export type CoverTheme = 'emerald' | 'royal' | 'sunset' | 'violet' | 'ocean' | 'crimson'
 

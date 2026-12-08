@@ -18,7 +18,7 @@ export const BookingsScreen: React.FC<{ user: MasterUser }> = ({ user }) => {
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase()
     return s.bookings
-      .filter(b => b.source === 'customer_app')
+      .filter(b => b.source !== 'owner_counter')
       .filter(b => (tab === 'upcoming' ? b.status === 'confirmed' && b.date >= today : tab === 'past' ? b.status === 'completed' || (b.status === 'confirmed' && b.date < today) : tab === 'cancelled' ? b.status === 'cancelled' : true))
       .map(b => ({ b, turf: s.turfs.find(t => t.id === b.turfId) }))
       .filter(r => !needle || `${r.b.code} ${r.b.customerName} ${r.b.customerPhone} ${r.turf?.name ?? ''}`.toLowerCase().includes(needle))
@@ -26,7 +26,7 @@ export const BookingsScreen: React.FC<{ user: MasterUser }> = ({ user }) => {
       .slice(0, 150)
   }, [s, tab, q, today])
 
-  const live = s.bookings.filter(b => b.source === 'customer_app' && b.status !== 'cancelled')
+  const live = s.bookings.filter(b => b.source !== 'owner_counter' && b.status !== 'cancelled')
   const exportCsv = () => downloadText('turfigo-bookings.csv', csv([
     ['Code', 'Turf', 'Court', 'Date', 'Hours', 'Customer', 'Phone', 'Amount', 'Paid online', 'Pay at venue', 'Commission', 'Status'],
     ...rows.map(({ b, turf }) => [b.code, turf?.name ?? '', b.courtName, b.date, b.hours.map(hourLabel).join(' + '), b.customerName, b.customerPhone, b.amount, b.onlinePaid, b.payAtVenue, b.commission, b.status]),

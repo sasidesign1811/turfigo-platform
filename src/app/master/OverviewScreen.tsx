@@ -37,14 +37,14 @@ export const OverviewScreen: React.FC<Props> = ({ user, go }) => {
   const daily = useMemo(() => {
     return Array.from({ length: 14 }, (_, i) => {
       const date = addDaysStr(today, i - 13)
-      const count = s.bookings.filter(b => b.source === 'customer_app' && b.status !== 'cancelled' && b.date === date).length
+      const count = s.bookings.filter(b => b.source !== 'owner_counter' && b.status !== 'cancelled' && b.date === date).length
       return { date, label: date.slice(8), count }
     })
   }, [s, today])
 
   const topTurfs = useMemo(() => {
     const map = new Map<string, { gmv: number; n: number }>()
-    s.bookings.filter(b => b.source === 'customer_app' && b.status !== 'cancelled').forEach(b => {
+    s.bookings.filter(b => b.source !== 'owner_counter' && b.status !== 'cancelled').forEach(b => {
       const cur = map.get(b.turfId) ?? { gmv: 0, n: 0 }
       map.set(b.turfId, { gmv: cur.gmv + b.amount, n: cur.n + 1 })
     })

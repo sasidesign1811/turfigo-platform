@@ -138,7 +138,7 @@ export function computeCommission(amount: number, rate: number) {
 
 /** Revenue summary for a turf: what customers paid online, what we keep, what we owe the turf. */
 export function turfLedger(state: PlatformState, turfId: string) {
-  const bookings = state.bookings.filter(b => b.turfId === turfId && b.source === 'customer_app')
+  const bookings = state.bookings.filter(b => b.turfId === turfId && b.source !== 'owner_counter')
   const live = bookings.filter(b => b.status !== 'cancelled')
   const online = live.reduce((s, b) => s + b.onlinePaid, 0)
   const commission = live.reduce((s, b) => s + b.commission, 0)
