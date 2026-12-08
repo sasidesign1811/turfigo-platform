@@ -4,7 +4,10 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { cn } from '../components/ui/utils'
 import type { MasterUser, Turf } from '../platform/types'
-import { can, invoiceStatus, turfPaymentState, usePlatform } from '../platform/store'
+import { billingGroup, can, changeOwnerPlan, invoiceStatus, turfPaymentState, usePlatform } from '../platform/store'
+import { toast } from 'sonner'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
+import type { PlanKey } from '../platform/types'
 import { fetchOwners, inviteState, type OwnerApplication, type OwnerInvite } from '../platform/owners'
 import { hourLabel, inr, turfLedger } from '../platform/utils'
 import { Empty, Kpi, PayBadge, StatusBadge, fmtDate, fmtDateTime } from './ui'
@@ -39,6 +42,7 @@ interface Props {
 export const OwnerDetail: React.FC<Props> = ({ user, ownerId, onBack, onOpenTurf }) => {
   const s = usePlatform()
   const manage = can.approveTurfs(user.role)
+  const canMoney = can.moneyActions(user.role)
   const [owner, setOwner] = useState<OwnerApplication | null>(null)
   const [invite, setInvite] = useState<OwnerInvite | null>(null)
   const [loading, setLoading] = useState(true)
@@ -142,6 +146,32 @@ export const OwnerDetail: React.FC<Props> = ({ user, ownerId, onBack, onOpenTurf
         </Card>
       </div>
 
+      <Card title="Plan and billing" sub="The subscription is billed to the owner, once a month. Their turfs follow it." className="mb-5">
+        {(() => {
+          const plan = s.plans.find(p => p.key === owner.plan)
+          const liveTurf = all.find(t => t.status === 'approved' || t.status === 'inactive')
+          const bill = liveTurf ? billingGroup(s, liveTurf) : null
+          const locations = all.filter(t => t.status !== 'rejected').length
+          return (
+            <div className="grid sm:grid-cols-2 gap-x-8">
+              <dl>
+                <Row label="Plan">
+                  <Select value={owner.plan} disabled={!canMoney} onValueChange={v => { const r = changeOwnerPlan(owner.userId, v as PlanKey, user.name); if (!r.ok) return void toast.error(r.error ?? 'Could not change the plan'); toast.success('Plan updated'); setTimeout(load, 900) }}>
+                    <SelectTrigger className="h-8 w-56 ml-auto" aria-label="Owner plan" data-testid="owner-plan"><SelectValue /></SelectTrigger>
+                    <SelectContent>{s.plans.map(p => <SelectItem key={p.key} value={p.key}>{p.name} · {inr(p.monthlyPrice)}/mo · {p.commissionRate}%</SelectItem>)}</SelectContent>
+                  </Select>
+                </Row>
+                <Row label="Commission">{plan ? `${plan.commissionRate}% on bookings from the Turfigo player app` : ''}</Row>
+              </dl>
+              <dl>
+                <Row label="Locations">{plan ? `${locations} of ${plan.locationsIncluded} included${plan.extraLocationPrice !== null && locations > plan.locationsIncluded ? ` · +${inr((locations - plan.locationsIncluded) * plan.extraLocationPrice)}` : ''}` : locations}</Row>
+                <Row label="Monthly bill">{bill ? inr(bill.amount) : 'Starts when their first turf goes live'}</Row>
+              </dl>
+            </div>
+          )
+        })()}
+      </Card>
+
       <h3 className="font-semibold mb-2">Turfs handled by this owner</h3>
       {all.length === 0 && <div className="mb-5"><Empty title="No turfs yet" hint="Turfs this owner adds in the owner app appear here and in the Turfs approval queue." /></div>}
       <ul className="grid xl:grid-cols-2 gap-3 mb-5">
@@ -160,7 +190,7 @@ export const OwnerDetail: React.FC<Props> = ({ user, ownerId, onBack, onOpenTurf
               </div>
               {!linked && <p className="text-xs mt-2 rounded bg-amber-50 text-amber-700 px-2 py-1">Older turf, matched by this owner's email or phone. It has no owner login attached.</p>}
               <dl className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 text-xs">
-                <div><dt className="text-muted-foreground">Plan</dt><dd className="font-medium capitalize">{t.plan} · {t.commissionRate}%</dd></div>
+                <div><dt className="text-muted-foreground">Plan</dt><dd className="font-medium capitalize">{s.plans.find(p => p.key === t.plan)?.name ?? t.plan} · {t.commissionRate}%</dd></div>
                 <div><dt className="text-muted-foreground">Bookings</dt><dd className="font-medium">{l.bookings}</dd></div>
                 <div><dt className="text-muted-foreground">Booking value</dt><dd className="font-medium">{inr(l.gross)}</dd></div>
                 <div><dt className="text-muted-foreground">To settle</dt><dd className="font-medium">{inr(l.balance)}</dd></div>

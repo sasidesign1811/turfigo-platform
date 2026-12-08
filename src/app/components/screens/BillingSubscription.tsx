@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { db } from '../../platform/db'
 import { motion } from 'motion/react'
 import { 
   CreditCard, 
@@ -31,7 +32,16 @@ export const BillingSubscription: React.FC<BillingSubscriptionProps> = ({ curren
   const [isYearly, setIsYearly] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState('pro')
 
-  const plans = [
+  // Prices and commission come from the live plans table, so this page can never disagree with what Master bills
+  const [live, setLive] = useState<Record<string, { price: number; commission: number; extra: number | null; included: number }>>({})
+  useEffect(() => {
+    db.from('plans').select('*').then(r => {
+      if (r.error || !r.data) return
+      setLive(Object.fromEntries(r.data.map((p: any) => [p.key, { price: p.monthly_price, commission: Number(p.commission_rate), extra: p.extra_location_price, included: p.locations_included }])))
+    })
+  }, [])
+
+  const basePlans = [
     {
       id: 'lite',
       name: 'Lite',
@@ -43,7 +53,7 @@ export const BillingSubscription: React.FC<BillingSubscriptionProps> = ({ curren
       lever: 'Less than 1 slot per day cost',
       features: [
         'Up to 2 courts management',
-        '50 bookings per month',
+        '150 bookings per month',
         'Basic customer management',
         'Payment tracking',
         'Mobile app access',
@@ -88,15 +98,15 @@ export const BillingSubscription: React.FC<BillingSubscriptionProps> = ({ curren
     {
       id: 'scale',
       name: 'Scale',
-      monthlyPrice: 4999,
-      yearlyPrice: 49990,
+      monthlyPrice: 7999,
+      yearlyPrice: 79990,
       savings: 2,
       description: 'Multi-turf + leagues',
-      target: 'Enterprise solution for multiple locations',
-      lever: 'Premium support & priority features',
+      target: 'For owners running several locations',
+      lever: 'About ₹1,600 per location with 5 locations',
       features: [
-        'Unlimited courts & locations',
-        'Unlimited everything',
+        'Up to 5 locations included (₹999 per extra)',
+        'Unlimited courts & bookings',
         'Advanced business intelligence',
         'Multi-location management',
         'Tournament & league management',
@@ -114,6 +124,16 @@ export const BillingSubscription: React.FC<BillingSubscriptionProps> = ({ curren
     }
   ]
 
+  const plans = basePlans.map(p => {
+    const l = live[p.id]
+    if (!l) return p
+    return {
+      ...p,
+      monthlyPrice: l.price,
+      yearlyPrice: l.price * 10,
+      features: [...p.features, `${l.commission}% fee on bookings the Turfigo player app brings you (0% on your own customers)`],
+    }
+  })
   const currentPlan = plans.find(p => p.id === 'pro') // Mock current plan
 
   const formatPrice = (price: number) => {
@@ -342,7 +362,9 @@ export const BillingSubscription: React.FC<BillingSubscriptionProps> = ({ curren
                 <tbody className="divide-y">
                   {[
                     { feature: 'Court Management', lite: '2 courts', pro: '10 courts', scale: 'Unlimited' },
-                    { feature: 'Monthly Bookings', lite: '50', pro: 'Unlimited', scale: 'Unlimited' },
+                    { feature: 'Monthly Bookings', lite: '150', pro: 'Unlimited', scale: 'Unlimited' },
+                    { feature: 'Locations', lite: '1', pro: '1', scale: '5 included' },
+                    { feature: 'Turfigo player-app fee', lite: live.lite ? `${live.lite.commission}%` : '8%', pro: live.pro ? `${live.pro.commission}%` : '5%', scale: live.scale ? `${live.scale.commission}%` : '3%' },
                     { feature: 'Customer Analytics', lite: 'Basic', pro: 'Advanced', scale: 'Enterprise' },
                     { feature: 'Staff Management', lite: '×', pro: '✓', scale: '✓' },
                     { feature: 'Financial Reports', lite: 'Basic', pro: 'Advanced', scale: 'Enterprise' },

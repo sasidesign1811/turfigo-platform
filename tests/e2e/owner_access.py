@@ -144,17 +144,21 @@ with sync_playwright() as p:
     TURF = {"id": "t9", "owner_id": "o9", "business_id": None, "location_id": None, "slug": "kick-off-arena", "name": "Kick Off Arena Velachery", "owner_name": "Meena S",
             "owner_phone": "9840011111", "owner_email": "new@owner.in", "city": "Chennai", "area": "Velachery", "address": "Velachery", "lat": None, "lng": None,
             "sports": ["Football"], "amenities": [], "open_hour": 6, "close_hour": 23, "advance_per_slot": 200, "cover_theme": "emerald", "rating": 4.2, "reviews": 5,
-            "plan": "pro", "commission_rate": 6, "status": "approved", "status_reason": None, "kyc_verified": True, "featured": False,
+            "plan": "pro", "commission_rate": 5, "status": "approved", "status_reason": None, "kyc_verified": True, "featured": False,
             "submitted_at": "2026-12-01T00:00:00Z", "decided_at": None, "decided_by": None,
             "courts": [{"id": "c91", "turf_id": "t9", "name": "Court A", "sport": "Football", "type": "5s", "capacity": 10, "price_off_peak": 800, "price_peak": 1300, "active": True}]}
-    OTHER = dict(TURF, id="t8", owner_id="someone-else", slug="not-hers", name="Someone Else Arena", owner_email="x@y.in", owner_phone="9000000000", plan="enterprise")
+    OTHER = dict(TURF, id="t8", owner_id="someone-else", slug="not-hers", name="Someone Else Arena", owner_email="x@y.in", owner_phone="9000000000", plan="scale")
+    PEND = dict(TURF, id="t7", owner_id="someone-else", slug="pending-arena", name="Pending Arena", owner_name="Ganesh T", owner_email="g@t.in", owner_phone="9000000001", plan="lite", commission_rate=8, status="pending", kyc_verified=False, submitted_at="2026-12-05T00:00:00Z", courts=[])
+    state["apps"].append(owner_row("pending", uid="o10", email="p2@owner.in", name="Ravi K", biz="Ravi Sports"))
     BOOK = {"id": "b1", "code": "TF-ABC123", "turf_id": "t9", "court_name": "Court A", "sport": "Football", "date": "2026-12-09", "hours": [19], "amount": 1300, "online_paid": 200,
             "pay_at_venue": 1100, "commission": 78, "status": "confirmed", "source": "customer_app", "customer_phone": "9840099999", "customer_name": "Test Player", "created_at": "2026-12-08T07:00:00Z"}
     def plat(route):
         u = route.request.url
-        if "/rest/v1/turfs" in u: return fulfil(route, 200, [TURF, OTHER])
+        if "/rest/v1/turfs" in u:
+            if route.request.method == "PATCH": PEND.update(json.loads(route.request.post_data or "{}")); return fulfil(route, 204, None)
+            return fulfil(route, 200, [TURF, OTHER, PEND])
         if "/rest/v1/platform_bookings" in u: return fulfil(route, 200, [BOOK])
-        if "/rest/v1/plans" in u: return fulfil(route, 200, [{"key": "free", "name": "Starter", "monthly_price": 0, "commission_rate": 12}, {"key": "pro", "name": "Pro", "monthly_price": 1999, "commission_rate": 6}, {"key": "enterprise", "name": "Enterprise", "monthly_price": 4999, "commission_rate": 3}])
+        if "/rest/v1/plans" in u: return fulfil(route, 200, [{"key": "lite", "name": "Lite", "monthly_price": 999, "commission_rate": 8, "locations_included": 1, "extra_location_price": None}, {"key": "pro", "name": "Pro", "monthly_price": 2499, "commission_rate": 5, "locations_included": 1, "extra_location_price": None}, {"key": "scale", "name": "Scale", "monthly_price": 7999, "commission_rate": 3, "locations_included": 5, "extra_location_price": 999}])
         return handler(route)
     state["invites"].append({"id": "i1", "label": "Meena S invite", "max_uses": 1, "uses": 1, "expires_at": None, "revoked": False, "created_by": "Sasi", "created_at": "2026-12-07T05:00:00Z"})
     dctx = b.new_context(viewport={"width": 1366, "height": 900}); dctx.route(re.compile(r".*supabase\.co.*"), plat)
@@ -180,11 +184,43 @@ with sync_playwright() as p:
     check("detail: a suspended owner can be reinstated from the detail page", dc[-1][2]["p_user"] == "o9" and dc[-1][2]["p_status"] == "approved", dc[-1:])
     dp.keyboard.press("Escape"); dp.get_by_label("Master navigation").get_by_text("Turfs").click(); dp.wait_for_timeout(600)
     both = dp.get_by_test_id("turf-row-kick-off-arena").count() == 1 and dp.get_by_test_id("turf-row-not-hers").count() == 1
-    dp.get_by_test_id("plan-filter").click(); dp.get_by_role("option", name=re.compile("^Enterprise")).click(); dp.wait_for_timeout(300)
+    dp.get_by_test_id("plan-filter").click(); dp.get_by_role("option", name=re.compile("^Scale")).click(); dp.wait_for_timeout(300)
     ent = dp.get_by_test_id("turf-row-not-hers").count() == 1 and dp.get_by_test_id("turf-row-kick-off-arena").count() == 0
     dp.get_by_test_id("plan-filter").click(); dp.get_by_role("option", name=re.compile("^Pro")).click(); dp.wait_for_timeout(300)
     pro = dp.get_by_test_id("turf-row-kick-off-arena").count() == 1 and dp.get_by_test_id("turf-row-not-hers").count() == 0
     check("turfs: Plan type filter narrows the list to that plan's turfs", both and ent and pro, (both, ent, pro))
+
+    # ── Approvals menu ──
+    nav = dp.get_by_label("Master navigation")
+    nav.get_by_text("Approvals").click(); dp.get_by_test_id("appr-turf-pending-arena").wait_for()
+    check("approvals: pending turf and pending owner are both queued", dp.get_by_test_id("appr-turf-pending-arena").is_visible() and dp.get_by_test_id("appr-owner-p2@owner.in").is_visible())
+    check("approvals: menu badge counts pending turfs plus owners", "2" in nav.get_by_role("button", name=re.compile("^Approvals")).inner_text())
+    main = dp.locator("main")
+    main.get_by_role("button", name=re.compile("^Owners")).click(); dp.wait_for_timeout(200)
+    check("approvals: Owners filter hides turfs", dp.get_by_test_id("appr-turf-pending-arena").count() == 0 and dp.get_by_test_id("appr-owner-p2@owner.in").count() == 1)
+    main.get_by_role("button", name=re.compile("^All")).click()
+    dp.get_by_test_id("appr-turf-pending-arena").get_by_role("button", name="Reject").click()
+    dp.get_by_role("button", name="Reject turf").click(); dp.wait_for_timeout(300)
+    check("approvals: rejecting a turf needs a reason", dp.get_by_label("Reason for rejection").is_visible())
+    dp.get_by_label("Reason for rejection").fill("Photos missing"); dp.get_by_role("button", name="Reject turf").click(); dp.wait_for_timeout(900)
+    check("approvals: rejected turf leaves the pending queue", dp.get_by_test_id("appr-turf-pending-arena").count() == 0)
+    main.get_by_role("button", name=re.compile("^Rejected")).click(); dp.wait_for_timeout(300)
+    rej = dp.get_by_test_id("appr-turf-pending-arena")
+    check("approvals: Rejected tab shows the turf with its reason and a Reconsider button", rej.count() == 1 and "Photos missing" in rej.inner_text() and rej.get_by_role("button", name=re.compile("Reconsider")).count() == 1, rej.inner_text()[:200] if rej.count() else "")
+    rej.get_by_role("button", name=re.compile("Reconsider")).click(); dp.wait_for_timeout(900)
+    main.get_by_role("button", name=re.compile("^Approved")).click(); dp.wait_for_timeout(300)
+    check("approvals: reconsidered turf moves to Approved", dp.get_by_test_id("appr-turf-pending-arena").count() == 1)
+    main.get_by_role("button", name=re.compile("^Pending")).click(); dp.wait_for_timeout(300)
+    n0 = len([c for c in calls if c[1].endswith("decide_owner")])
+    dp.get_by_test_id("appr-owner-p2@owner.in").get_by_role("button", name="Approve").click(); dp.wait_for_timeout(900)
+    dc = [c for c in calls if c[1].endswith("decide_owner")]
+    check("approvals: approving an owner calls decide_owner", len(dc) == n0 + 1 and dc[-1][2]["p_user"] == "o10" and dc[-1][2]["p_status"] == "approved", dc[-1:])
+    main.get_by_role("button", name=re.compile("^Approved")).click(); dp.wait_for_timeout(300)
+    dp.get_by_test_id("appr-open-owner-o10").click(); dp.get_by_test_id("owner-detail").wait_for()
+    check("approvals: View more opens the owner page", "Ravi Sports" in dp.get_by_test_id("owner-detail").inner_text())
+    # plan card on the owner page: plan is set on the owner
+    pl = dp.get_by_test_id("owner-detail").inner_text()
+    check("detail: owner page shows plan, commission and monthly bill", "Plan and billing" in pl and "Monthly bill" in pl and "player app" in pl, pl[:500])
     b.close()
 
 print("\nconsole/page errors:", errors[:8])

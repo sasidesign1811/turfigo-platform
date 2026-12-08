@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Activity, AlertCircle, Building2, CalendarCheck, Eye, EyeOff, Gauge, Grid2X2, IndianRupee, Loader2, LogOut, ShieldCheck, UserCheck, Users
+  Activity, AlertCircle, Building2, CalendarCheck, ClipboardCheck, Eye, EyeOff, Gauge, Grid2X2, IndianRupee, Loader2, LogOut, ShieldCheck, UserCheck, Users
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../components/ui/button'
@@ -20,6 +20,8 @@ import {
 } from '../platform/store'
 import { OverviewScreen } from './OverviewScreen'
 import { OwnersScreen } from './OwnersScreen'
+import { ApprovalsScreen } from './ApprovalsScreen'
+import { fetchOwners } from '../platform/owners'
 import { OwnerDetail } from './OwnerDetail'
 import { TurfsScreen } from './TurfsScreen'
 import { FinanceScreen } from './FinanceScreen'
@@ -30,6 +32,7 @@ import { ActivityScreen } from './ActivityScreen'
 
 const NAV: { id: MasterSection; label: string; icon: React.ElementType }[] = [
   { id: 'overview', label: 'Overview', icon: Gauge },
+  { id: 'approvals', label: 'Approvals', icon: ClipboardCheck },
   { id: 'owners', label: 'Owners', icon: UserCheck },
   { id: 'turfs', label: 'Turfs', icon: Building2 },
   { id: 'finance', label: 'Finance', icon: IndianRupee },
@@ -119,8 +122,19 @@ const MasterShell: React.FC<{ user: MasterUser; onLogout: () => void }> = ({ use
   }, [])
 
   const pending = platformMetrics(s).pending
-  const badge = (id: MasterSection) => (id === 'turfs' && canAccess(user.role, 'turfs') ? pending : 0)
+  // Owner applications live outside the turf store, so the Approvals badge counts them separately
+  const [pendingOwners, setPendingOwners] = useState(0)
   const section = canAccess(user.role, nav.section) ? nav.section : 'overview'
+  useEffect(() => {
+    if (!canAccess(user.role, 'approvals')) return
+    let live = true
+    fetchOwners().then(r => { if (live && !r.error) setPendingOwners(r.owners.filter(o => o.status === 'pending').length) })
+    return () => { live = false }
+  }, [user.role, section])
+  const badge = (id: MasterSection) =>
+    id === 'turfs' && canAccess(user.role, 'turfs') ? pending
+    : id === 'approvals' && canAccess(user.role, 'approvals') ? pending + pendingOwners
+    : 0
   const title = NAV.find(n => n.id === section)?.label ?? ''
 
   // Phone tab bar: up to 4 primary tabs + More
@@ -131,6 +145,7 @@ const MasterShell: React.FC<{ user: MasterUser; onLogout: () => void }> = ({ use
     <AnimatePresence mode="wait" initial={false}>
       <motion.div key={section + (nav.filter ?? '')} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
         {section === 'overview' && <OverviewScreen user={user} go={go} />}
+        {section === 'approvals' && <ApprovalsScreen user={user} go={go} />}
         {section === 'owners' && (nav.filter
           ? <OwnerDetail user={user} ownerId={nav.filter} onBack={() => go('owners')} onOpenTurf={id => go('turfs', id)} />
           : <OwnersScreen user={user} onOpen={id => go('owners', id)} />)}

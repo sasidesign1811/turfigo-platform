@@ -3,7 +3,7 @@
 // Mirrors supabase/migrations/001_platform.sql table-for-table.
 
 export type TurfStatus = 'pending' | 'approved' | 'rejected' | 'inactive'
-export type PlanKey = 'free' | 'pro' | 'enterprise'
+export type PlanKey = 'lite' | 'pro' | 'scale'
 export type InvoiceStatus = 'paid' | 'unpaid' | 'overdue'
 export type BookingStatus = 'confirmed' | 'completed' | 'cancelled'
 export type BookingSource = 'customer_app' | 'owner_counter'
@@ -143,6 +143,10 @@ export interface PlanConfig {
   name: string
   monthlyPrice: number
   commissionRate: number
+  /** Locations covered by the monthly price */
+  locationsIncluded: number
+  /** Price of each location beyond that; null = the plan cannot have more locations */
+  extraLocationPrice: number | null
 }
 
 export interface PlatformState {

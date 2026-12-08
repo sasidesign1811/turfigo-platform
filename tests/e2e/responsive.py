@@ -50,11 +50,14 @@ with sync_playwright() as p:
         pg.goto(BASE + "/master"); pg.fill("#mail", "sasi@sasiux.com"); pg.fill("#pw", "x-long-password"); pg.get_by_role("button", name="Sign in").click()
         pg.get_by_text("Needs your attention").wait_for(timeout=8000); snap(pg, "master", "overview", w)
         nav = pg.get_by_label("Master navigation") if w >= 1024 else pg.get_by_label("Master tabs")
-        for n in ["Owners", "Turfs", "Finance"]:
+        for n in ["Approvals", "Owners", "Turfs"]:
             nav.get_by_role("button", name=re.compile(f"^{n}")).first.click(); snap(pg, "master", n.lower(), w)
-        if w >= 1024: nav.get_by_role("button", name=re.compile("^Bookings")).first.click(); snap(pg, "master", "bookings", w)
+        if w >= 1024:
+            for n in ["Finance", "Bookings"]: nav.get_by_role("button", name=re.compile(f"^{n}")).first.click(); snap(pg, "master", n.lower(), w)
         else:
             pg.get_by_role("button", name="More").click(); pg.wait_for_timeout(400); snap(pg, "master", "more-sheet", w)
+            pg.get_by_role("button", name=re.compile("^Finance")).last.click(); snap(pg, "master", "finance", w)
+            pg.get_by_role("button", name="More").click(); pg.wait_for_timeout(400)
             pg.get_by_role("button", name=re.compile("^Bookings")).last.click(); snap(pg, "master", "bookings", w)
         ctx.close()
         # ── owner ──

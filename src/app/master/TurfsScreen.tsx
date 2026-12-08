@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import type { MasterUser, PlanKey, Turf } from '../platform/types'
 import {
-  approveTurf, can, changeTurfPlan, invoiceStatus, rejectTurf, setTurfActive, turfPaymentState, updateTurf, usePlatform,
+  approveTurf, can, changeOwnerPlan, changeTurfPlan, invoiceStatus, rejectTurf, setTurfActive, turfPaymentState, updateTurf, usePlatform,
 } from '../platform/store'
 import { inr, turfLedger } from '../platform/utils'
 import { ChipTabs, Empty, PayBadge, SectionHeader, StatusBadge, fmtDate } from './ui'
@@ -87,8 +87,7 @@ export const TurfsScreen: React.FC<Props> = ({ user, initialFilter }) => {
               <SelectItem value="paid">Paid</SelectItem>
               <SelectItem value="unpaid">Unpaid</SelectItem>
               <SelectItem value="overdue">Overdue</SelectItem>
-              <SelectItem value="free">Free plan</SelectItem>
-            </SelectContent>
+                          </SelectContent>
           </Select>
         </div>
       </div>
@@ -232,7 +231,7 @@ const TurfDialog: React.FC<{ turf: Turf; user: MasterUser; onClose: () => void }
             {/* Facts */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
               {[
-                ['Plan', turf.plan],
+                ['Plan', s.plans.find(p => p.key === turf.plan)?.name ?? turf.plan],
                 ['Rating', turf.reviews ? <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />{turf.rating} ({turf.reviews})</span> : 'New'],
                 ['Hours', `${turf.openHour}:00–${turf.closeHour}:00`],
                 ['Bookings', ledger.bookings],
@@ -270,10 +269,13 @@ const TurfDialog: React.FC<{ turf: Turf; user: MasterUser; onClose: () => void }
               <div className="grid sm:grid-cols-2 gap-3 mt-3">
                 <div>
                   <Label>Plan</Label>
-                  <Select value={turf.plan} disabled={!canMoney && !editable} onValueChange={v => { changeTurfPlan(turf.id, v as PlanKey, user.name); toast.success('Plan updated') }}>
+                  <Select value={turf.plan} disabled={!canMoney && !editable} onValueChange={v => {
+                    if (turf.ownerId) { const r = changeOwnerPlan(turf.ownerId, v as PlanKey, user.name); if (!r.ok) return void toast.error(r.error ?? 'Could not change the plan'); toast.success('Plan updated for all of this owner\'s turfs') }
+                    else { changeTurfPlan(turf.id, v as PlanKey, user.name); toast.success('Plan updated') }
+                  }}>
                     <SelectTrigger aria-label="Plan"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {s.plans.map(p => <SelectItem key={p.key} value={p.key}>{p.name} · {p.monthlyPrice ? inr(p.monthlyPrice) + '/mo' : 'Free'} · {p.commissionRate}%</SelectItem>)}
+                      {s.plans.map(p => <SelectItem key={p.key} value={p.key}>{p.name} · {inr(p.monthlyPrice)}/mo · {p.commissionRate}%</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>

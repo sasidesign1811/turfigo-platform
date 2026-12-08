@@ -138,7 +138,7 @@ async function doHydrate() {
     const idByCourt = new Map<string, string>()
     const next: PlatformState = {
       version: 1, loaded: true,
-      plans: (plans.data ?? []).map((p: any) => ({ key: p.key, name: p.name, monthlyPrice: p.monthly_price, commissionRate: Number(p.commission_rate) })),
+      plans: (plans.data ?? []).map((p: any) => ({ key: p.key, name: p.name, monthlyPrice: p.monthly_price, commissionRate: Number(p.commission_rate), locationsIncluded: p.locations_included ?? 1, extraLocationPrice: p.extra_location_price ?? null })),
       turfs: turfList,
       bookings: bookings.map(mapBooking),
       invoices: invoices.map(mapInvoice),
@@ -259,13 +259,13 @@ export async function verifyMasterSession(): Promise<MasterUser | null> {
   return user
 }
 
-export type MasterSection = 'overview' | 'owners' | 'turfs' | 'finance' | 'bookings' | 'team' | 'activity'
+export type MasterSection = 'overview' | 'approvals' | 'owners' | 'turfs' | 'finance' | 'bookings' | 'team' | 'activity'
 
 const ACCESS: Record<MasterRole, MasterSection[]> = {
-  owner: ['overview', 'owners', 'turfs', 'finance', 'bookings', 'team', 'activity'],
+  owner: ['overview', 'approvals', 'owners', 'turfs', 'finance', 'bookings', 'team', 'activity'],
   finance: ['overview', 'finance', 'bookings'],
   support: ['overview', 'turfs', 'bookings'],
-  onboarding: ['overview', 'owners', 'turfs'],
+  onboarding: ['overview', 'approvals', 'owners', 'turfs'],
 }
 
 export const canAccess = (role: MasterRole, section: MasterSection) => ACCESS[role].includes(section)
@@ -317,7 +317,7 @@ export interface TurfSubmission {
 }
 
 export async function submitTurf(input: TurfSubmission): Promise<Turf> {
-  const plan = state.plans.find(p => p.key === (input.plan ?? 'free')) ?? DEFAULT_PLANS[0]
+  const plan = state.plans.find(p => p.key === (input.plan ?? 'lite')) ?? DEFAULT_PLANS[0]
   const id = crypto.randomUUID()
   const courts = input.courts.map(c => ({ ...c, id: crypto.randomUUID() }))
   const theme = (['emerald', 'royal', 'sunset', 'violet', 'ocean', 'crimson'] as const)[Math.floor(Math.random() * 6)]
@@ -382,6 +382,18 @@ export function changeTurfPlan(id: string, plan: PlanKey, actor: string) {
   patchTurf(id, { plan, commissionRate: cfg.commissionRate }, actor, 'Changed plan', `${plan} @ ${cfg.commissionRate}% commission`)
 }
 
+/** The plan belongs to the owner: all their turfs follow it. Returns an error message if the plan can't hold their locations. */
+export function changeOwnerPlan(userId: string, plan: PlanKey, actor: string): { ok: boolean; error?: string } {
+  const cfg = state.plans.find(p => p.key === plan)
+  if (!cfg) return { ok: false, error: 'Unknown plan' }
+  const mine = state.turfs.filter(t => t.ownerId === userId && t.status !== 'rejected')
+  if (cfg.extraLocationPrice === null && mine.length > cfg.locationsIncluded)
+    return { ok: false, error: `${cfg.name} covers ${cfg.locationsIncluded} location. This owner has ${mine.length}; choose Scale.` }
+  commit(withLog({ ...state, turfs: state.turfs.map(t => (t.ownerId === userId ? { ...t, plan, commissionRate: cfg.commissionRate } : t)) }, actor, 'Changed owner plan', undefined, `${cfg.name} @ ${cfg.commissionRate}%`))
+  persist('Changing the plan', () => db.rpc('set_owner_plan', { p_user: userId, p_plan: plan }))
+  return { ok: true }
+}
+
 const lastSent = new Map<string, string>()
 
 /** Called by the Turf (owner) app: keeps the linked listing in step with the owner's own location. */
@@ -425,15 +437,28 @@ export function invoiceStatus(inv: Invoice, today = todayStr()): InvoiceStatus {
   return inv.dueDate < today ? 'overdue' : 'unpaid'
 }
 
-/** Creates the month's invoices for every live turf on a paid plan. Idempotent. */
+/**
+ * The subscription is billed to the OWNER, once a month: the plan price plus any locations beyond what the plan includes.
+ * The invoice sits on the owner's oldest live turf (`primaryId`); their other turfs are covered by it.
+ */
+export function billingGroup(s: PlatformState, t: Turf): { primaryId: string; amount: number; locations: number } {
+  const live = (x: Turf) => x.status === 'approved' || x.status === 'inactive'
+  const group = t.ownerId ? s.turfs.filter(x => x.ownerId === t.ownerId && live(x)) : [t]
+  const first = [...group].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt) || a.id.localeCompare(b.id))[0] ?? t
+  const plan = s.plans.find(p => p.key === t.plan) ?? DEFAULT_PLANS.find(p => p.key === t.plan) ?? DEFAULT_PLANS[0]
+  const extra = Math.max(0, group.length - (plan.locationsIncluded ?? 1)) * (plan.extraLocationPrice ?? 0)
+  return { primaryId: first.id, amount: plan.monthlyPrice + extra, locations: group.length }
+}
+
+/** Creates the month's invoices, one per owner, for every owner on a paid plan. Idempotent. */
 export function generateInvoices(period: string, actor: string): number {
   const created: Invoice[] = []
   for (const t of state.turfs) {
     if (t.status !== 'approved' && t.status !== 'inactive') continue
-    const plan = state.plans.find(p => p.key === t.plan)!
-    if (plan.monthlyPrice <= 0) continue
+    const bill = billingGroup(state, t)
+    if (bill.primaryId !== t.id || bill.amount <= 0) continue
     if (state.invoices.some(i => i.turfId === t.id && i.period === period)) continue
-    created.push({ id: crypto.randomUUID(), turfId: t.id, period, plan: t.plan, amount: plan.monthlyPrice, status: 'unpaid', dueDate: `${period}-05` })
+    created.push({ id: crypto.randomUUID(), turfId: t.id, period, plan: t.plan, amount: bill.amount, status: 'unpaid', dueDate: `${period}-05` })
   }
   if (created.length) {
     commit(withLog({ ...state, invoices: [...state.invoices, ...created] }, actor, 'Generated invoices', period, `${created.length} invoices`))
@@ -645,7 +670,7 @@ export function platformMetrics(s: PlatformState, today = todayStr()) {
     paidTurfs: new Set(monthInvoices.filter(i => statusOf(i) === 'paid').map(i => i.turfId)).size,
     unpaidTurfs: new Set(monthInvoices.filter(i => statusOf(i) === 'unpaid').map(i => i.turfId)).size,
     overdueTurfs: new Set(invoices.filter(i => statusOf(i) === 'overdue').map(i => i.turfId)).size,
-    freeTurfs: live.filter(t => s.plans.find(p => p.key === t.plan)!.monthlyPrice === 0).length,
+    freeTurfs: live.filter(t => (s.plans.find(p => p.key === t.plan)?.monthlyPrice ?? 1) === 0).length,
     subscriptionCollected: sum(monthInvoices.filter(i => i.status === 'paid').map(i => i.amount)),
     subscriptionDue: sum(invoices.filter(i => statusOf(i) !== 'paid').map(i => i.amount)),
     bookingsToday: appBookings.filter(b => b.date === today).length,
@@ -668,8 +693,11 @@ function turfLedgerBalance(s: PlatformState, turfId: string) {
 export function turfPaymentState(s: PlatformState, turfId: string, today = todayStr()): 'free' | 'paid' | 'unpaid' | 'overdue' {
   const t = s.turfs.find(x => x.id === turfId)
   if (!t) return 'free'
-  const plan = s.plans.find(p => p.key === t.plan)!
+  const plan = s.plans.find(p => p.key === t.plan) ?? DEFAULT_PLANS[0]
   if (plan.monthlyPrice === 0) return 'free'
+  // One bill per owner: their other turfs show the state of that bill
+  const bill = billingGroup(s, t)
+  if (bill.primaryId !== turfId && (t.status === 'approved' || t.status === 'inactive')) return turfPaymentState(s, bill.primaryId, today)
   const open = s.invoices.filter(i => i.turfId === turfId && i.status !== 'paid')
   if (open.some(i => invoiceStatus(i, today) === 'overdue')) return 'overdue'
   if (open.length) return 'unpaid'

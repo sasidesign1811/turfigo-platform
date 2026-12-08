@@ -1,4 +1,5 @@
 import { db } from './db'
+import type { PlanKey } from './types'
 
 /** Turf-owner accounts and invite links (Master console). Reads are limited to Master staff by Row Level Security. */
 export type OwnerStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
@@ -6,6 +7,7 @@ export type OwnerStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
 export interface OwnerApplication {
   userId: string
   inviteId: string | null
+  plan: PlanKey
   name: string
   phone: string
   email: string
@@ -52,7 +54,7 @@ export async function fetchOwners(): Promise<{ owners: OwnerApplication[]; invit
   if (o.error || i.error) return { owners: [], invites: [], error: (o.error ?? i.error)!.message }
   return {
     owners: (o.data ?? []).map((r: any) => ({
-      userId: r.user_id, inviteId: r.invite_id ?? null, name: r.name, phone: r.phone, email: r.email, businessName: r.business_name, city: r.city, notes: r.notes,
+      userId: r.user_id, inviteId: r.invite_id ?? null, plan: (r.plan ?? 'lite') as PlanKey, name: r.name, phone: r.phone, email: r.email, businessName: r.business_name, city: r.city, notes: r.notes,
       status: r.status, statusReason: r.status_reason, createdAt: r.created_at, decidedAt: r.decided_at, decidedBy: r.decided_by,
     })),
     invites: (i.data ?? []).map((r: any) => ({
