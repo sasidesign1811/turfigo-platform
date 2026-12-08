@@ -35,7 +35,7 @@ export const PlatformBridge = () => {
       const blocks: { courtName: string; date: string; hour: number }[] = []
       for (const b of bookings) {
         // Bookings that came from the platform (player app or your link) are already locked there; only your own counter sales need blocking
-        if (b.status === 'cancelled' || b.bookedVia === 'customer_app' || b.notes?.startsWith('Booked on your booking link') || platformState.bookings.some(p => p.ownerBookingId === b.bookingId)) continue
+        if (b.status === 'cancelled' || b.bookedVia === 'customer_app' || /\(TF-[A-Z0-9]+\)/.test(b.notes || '')) continue
         if ((b.locationId || 'loc-1') !== loc.id) continue
         for (const hour of parseSlotString(b.timeSlot || '')) blocks.push({ courtName: b.courtName, date: b.date, hour })
       }
@@ -45,13 +45,17 @@ export const PlatformBridge = () => {
 
   useEffect(() => {
     for (const pb of platformState.bookings) {
-      if (pb.source === 'owner_counter') continue
+      // 'seed' marks demo rows that were never real owner bookings
+      if (pb.source === 'owner_counter' || pb.ownerBookingId === 'seed') continue
       const turf = platformState.turfs.find(t => t.id === pb.turfId)
       if (!turf?.locationId) continue
       const loc = locations.find(l => l.id === turf.locationId)
       if (!loc) continue
 
-      if (!pb.ownerBookingId) {
+      // Every device keeps its own copy, so "already imported" is decided from THIS device's bookings (matched by the booking code),
+      // never from a flag on the server: another phone or browser importing it first must not hide it from this one.
+      const local = bookings.find(b => (b.notes || '').includes(`(${pb.code})`))
+      if (!local) {
         if (pb.status === 'cancelled' || importing.current.has(pb.id)) continue
         importing.current.add(pb.id)
         const created = addBooking({
@@ -73,16 +77,15 @@ export const PlatformBridge = () => {
           bookedVia: pb.source === 'public_link' ? 'public_link' : 'customer_app',
           notes: pb.source === 'public_link' ? `Booked on your booking link (${pb.code})` : `Booked on the Turfigo app (${pb.code})`,
         })
-        platform.markBookingImported(pb.id, created.bookingId)
-      } else if (pb.status === 'cancelled' && pb.ownerBookingId !== 'seed') {
-        const ob = bookings.find(b => b.bookingId === pb.ownerBookingId)
-        if (ob && ob.status !== 'cancelled') cancelBooking(ob.id, 'Cancelled by player in the Turfigo app')
+        if (!pb.ownerBookingId) platform.markBookingImported(pb.id, created.bookingId)
+      } else if (pb.status === 'cancelled' && local.status !== 'cancelled') {
+        cancelBooking(local.id, 'Cancelled by player in the Turfigo app')
       }
     }
     // Owner cancelled an app booking → free the slot on the platform and refund the player
     for (const ob of bookings) {
       if ((ob.bookedVia !== 'customer_app' && ob.bookedVia !== 'public_link') || ob.status !== 'cancelled') continue
-      const pb = platformState.bookings.find(p => p.ownerBookingId === ob.bookingId)
+      const pb = platformState.bookings.find(p => (ob.notes || '').includes(`(${p.code})`))
       if (pb && pb.status !== 'cancelled') platform.cancelBooking(pb.id, 'Turf owner', { fullRefund: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
