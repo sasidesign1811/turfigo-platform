@@ -139,6 +139,45 @@ with sync_playwright() as p:
     mp.get_by_label("Reason").fill("Fake listing"); btn.click(); mp.wait_for_timeout(800)
     dc = [c for c in calls if c[1].endswith("decide_owner")]
     check("master: suspend sends the reason", dc[-1][2]["p_status"] == "suspended" and dc[-1][2]["p_reason"] == "Fake listing", dc[-1:])
+
+    # ── owner detail page ("View more") ──
+    TURF = {"id": "t9", "owner_id": "o9", "business_id": None, "location_id": None, "slug": "kick-off-arena", "name": "Kick Off Arena Velachery", "owner_name": "Meena S",
+            "owner_phone": "9840011111", "owner_email": "new@owner.in", "city": "Chennai", "area": "Velachery", "address": "Velachery", "lat": None, "lng": None,
+            "sports": ["Football"], "amenities": [], "open_hour": 6, "close_hour": 23, "advance_per_slot": 200, "cover_theme": "emerald", "rating": 4.2, "reviews": 5,
+            "plan": "pro", "commission_rate": 6, "status": "approved", "status_reason": None, "kyc_verified": True, "featured": False,
+            "submitted_at": "2026-12-01T00:00:00Z", "decided_at": None, "decided_by": None,
+            "courts": [{"id": "c91", "turf_id": "t9", "name": "Court A", "sport": "Football", "type": "5s", "capacity": 10, "price_off_peak": 800, "price_peak": 1300, "active": True}]}
+    OTHER = dict(TURF, id="t8", owner_id="someone-else", slug="not-hers", name="Someone Else Arena", owner_email="x@y.in", owner_phone="9000000000")
+    BOOK = {"id": "b1", "code": "TF-ABC123", "turf_id": "t9", "court_name": "Court A", "sport": "Football", "date": "2026-12-09", "hours": [19], "amount": 1300, "online_paid": 200,
+            "pay_at_venue": 1100, "commission": 78, "status": "confirmed", "source": "customer_app", "customer_phone": "9840099999", "customer_name": "Test Player", "created_at": "2026-12-08T07:00:00Z"}
+    def plat(route):
+        u = route.request.url
+        if "/rest/v1/turfs" in u: return fulfil(route, 200, [TURF, OTHER])
+        if "/rest/v1/platform_bookings" in u: return fulfil(route, 200, [BOOK])
+        if "/rest/v1/plans" in u: return fulfil(route, 200, [{"key": "free", "name": "Starter", "monthly_price": 0, "commission_rate": 12}, {"key": "pro", "name": "Pro", "monthly_price": 1999, "commission_rate": 6}, {"key": "enterprise", "name": "Enterprise", "monthly_price": 4999, "commission_rate": 3}])
+        return handler(route)
+    state["invites"].append({"id": "i1", "label": "Meena S invite", "max_uses": 1, "uses": 1, "expires_at": None, "revoked": False, "created_by": "Sasi", "created_at": "2026-12-07T05:00:00Z"})
+    dctx = b.new_context(viewport={"width": 1366, "height": 900}); dctx.route(re.compile(r".*supabase\.co.*"), plat)
+    dp = dctx.new_page(); hook(dp, "detail")
+    dp.goto(BASE + "/master"); dp.wait_for_selector("#mail"); dp.fill("#mail", "sasi@sasiux.com"); dp.fill("#pw", "right-password")
+    dp.get_by_role("button", name="Sign in").click(); dp.get_by_label("Master navigation").get_by_text("Owners").wait_for(timeout=8000)
+    dp.get_by_label("Master navigation").get_by_text("Owners").click(); dp.get_by_test_id("view-new@owner.in").wait_for()
+    check("owners: every owner row has a View more button", dp.get_by_test_id("view-new@owner.in").is_visible())
+    dp.get_by_test_id("view-new@owner.in").click(); dp.get_by_test_id("owner-detail").wait_for()
+    body = dp.get_by_test_id("owner-detail").inner_text()
+    check("detail: shows profile, business, phone and email", all(x in body for x in ("Meena S", "Kick Off Arena", "9840011111", "new@owner.in")), body[:200])
+    check("detail: shows suspended status, the reason and which invite was used", "Suspended" in body and "Fake listing" in body and "Meena S invite" in body and "One-time link" in body, body[:600])
+    check("detail: lists this owner's turf and not another owner's", dp.get_by_test_id("owner-turf-kick-off-arena").is_visible() and dp.get_by_test_id("owner-turf-not-hers").count() == 0)
+    check("detail: money for the turf is computed (₹1,300 booking, 1 booking)", "₹1,300" in body and "TF-ABC123" in body, body[:600])
+    dp.get_by_role("button", name="Open in Turfs").first.click(); dp.wait_for_timeout(700)
+    check("detail: 'Open in Turfs' opens that turf", "Kick Off Arena Velachery" in dp.locator("[role=dialog]").first.inner_text() if dp.locator("[role=dialog]").count() else False, dp.locator("body").inner_text()[:200])
+    dp.keyboard.press("Escape"); dp.get_by_label("Master navigation").get_by_text("Owners").click(); dp.get_by_test_id("view-new@owner.in").click(); dp.get_by_test_id("owner-detail").wait_for()
+    dp.get_by_test_id("owner-back").click(); dp.get_by_test_id("view-new@owner.in").wait_for()
+    check("detail: back returns to the owners list", dp.get_by_test_id("owner-detail").count() == 0)
+    dp.get_by_test_id("view-new@owner.in").click(); dp.get_by_test_id("owner-detail").wait_for()
+    dp.get_by_role("button", name="Reinstate").first.click(); dp.wait_for_timeout(800)
+    dc = [c for c in calls if c[1].endswith("decide_owner")]
+    check("detail: a suspended owner can be reinstated from the detail page", dc[-1][2]["p_user"] == "o9" and dc[-1][2]["p_status"] == "approved", dc[-1:])
     b.close()
 
 print("\nconsole/page errors:", errors[:8])

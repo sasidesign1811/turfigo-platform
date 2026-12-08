@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Check, Copy, Link2, Loader2, Plus } from 'lucide-react'
+import { Check, ChevronRight, Copy, Link2, Loader2, Plus } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
@@ -11,17 +11,13 @@ import { cn } from '../components/ui/utils'
 import type { MasterUser } from '../platform/types'
 import { can } from '../platform/store'
 import {
-  createOwnerInvite, decideOwner, fetchOwners, inviteLink, inviteState, revokeOwnerInvite,
+  createOwnerInvite, fetchOwners, inviteLink, inviteState, revokeOwnerInvite,
   type OwnerApplication, type OwnerInvite, type OwnerStatus,
 } from '../platform/owners'
 import { SectionHeader, fmtDateTime } from './ui'
+import { OwnerActions } from './OwnerActions'
+import { OWNER_STATUS as STATUS } from './ownerUi'
 
-const STATUS: Record<OwnerStatus, { label: string; cls: string }> = {
-  pending: { label: 'Pending', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  approved: { label: 'Approved', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  rejected: { label: 'Rejected', cls: 'bg-red-50 text-red-700 border-red-200' },
-  suspended: { label: 'Suspended', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
-}
 const INVITE_STATE = {
   active: { label: 'Active', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   used: { label: 'Used up', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
@@ -29,7 +25,7 @@ const INVITE_STATE = {
   revoked: { label: 'Revoked', cls: 'bg-red-50 text-red-700 border-red-200' },
 }
 
-export const OwnersScreen: React.FC<{ user: MasterUser }> = ({ user }) => {
+export const OwnersScreen: React.FC<{ user: MasterUser; onOpen: (userId: string) => void }> = ({ user, onOpen }) => {
   const manage = can.approveTurfs(user.role)
   const [owners, setOwners] = useState<OwnerApplication[]>([])
   const [invites, setInvites] = useState<OwnerInvite[]>([])
@@ -39,7 +35,6 @@ export const OwnersScreen: React.FC<{ user: MasterUser }> = ({ user }) => {
   const [form, setForm] = useState({ label: '', kind: 'one' as 'one' | 'common', days: '7' })
   const [made, setMade] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const [decide, setDecide] = useState<{ o: OwnerApplication; status: 'rejected' | 'suspended'; reason: string } | null>(null)
 
   const load = useCallback(async () => {
     const r = await fetchOwners()
@@ -56,16 +51,6 @@ export const OwnersScreen: React.FC<{ user: MasterUser }> = ({ user }) => {
   }
   const copy = async (text: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(true); toast.success('Link copied') } catch { toast.error('Copy failed. Select the link and copy it.') }
-  }
-  const approve = async (o: OwnerApplication) => {
-    const r = await decideOwner(o.userId, 'approved'); if (!r.ok) return toast.error(r.error)
-    toast.success(`${o.name} approved`); void load()
-  }
-  const confirmDecision = async () => {
-    if (!decide) return
-    const r = await decideOwner(decide.o.userId, decide.status, decide.reason)
-    if (!r.ok) return toast.error(r.error)
-    toast.success(decide.status === 'rejected' ? 'Application rejected' : 'Owner suspended'); setDecide(null); void load()
   }
   const revoke = async (i: OwnerInvite) => {
     const r = await revokeOwnerInvite(i.id); if (!r.ok) return toast.error(r.error)
@@ -98,13 +83,10 @@ export const OwnersScreen: React.FC<{ user: MasterUser }> = ({ user }) => {
                   {o.notes && <p className="text-xs mt-1">“{o.notes}”</p>}
                   {o.statusReason && <p className="text-xs mt-1 text-muted-foreground">Reason: {o.statusReason}</p>}
                 </div>
-                {manage && (
-                  <div className="flex gap-2">
-                    {o.status !== 'approved' && <Button size="sm" onClick={() => approve(o)}><Check className="w-4 h-4" />Approve</Button>}
-                    {o.status === 'pending' && <Button size="sm" variant="outline" onClick={() => setDecide({ o, status: 'rejected', reason: '' })}>Reject</Button>}
-                    {o.status === 'approved' && <Button size="sm" variant="outline" onClick={() => setDecide({ o, status: 'suspended', reason: '' })}>Suspend</Button>}
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <OwnerActions o={o} manage={manage} onDone={load} />
+                  <Button size="sm" variant="secondary" onClick={() => onOpen(o.userId)} data-testid={`view-${o.email}`}>View more<ChevronRight className="w-4 h-4" /></Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -163,14 +145,6 @@ export const OwnersScreen: React.FC<{ user: MasterUser }> = ({ user }) => {
           <DialogHeader><DialogTitle>Invite link ready</DialogTitle><DialogDescription>Copy it now and send it to the owner. For security it is shown only once.</DialogDescription></DialogHeader>
           <Input readOnly value={made ?? ''} onFocus={e => e.currentTarget.select()} aria-label="Invite link" data-testid="invite-link" />
           <Button onClick={() => made && copy(made)}>{copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}{copied ? 'Copied' : 'Copy link'}</Button>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!decide} onOpenChange={o => { if (!o) setDecide(null) }}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>{decide?.status === 'rejected' ? 'Reject application' : 'Suspend owner'}</DialogTitle><DialogDescription>{decide?.o.businessName || decide?.o.name}. The owner will see this reason.</DialogDescription></DialogHeader>
-          <Input aria-label="Reason" placeholder="Reason" value={decide?.reason ?? ''} onChange={e => setDecide(d => d && { ...d, reason: e.target.value })} />
-          <Button variant="destructive" disabled={!decide?.reason.trim()} onClick={confirmDecision}>{decide?.status === 'rejected' ? 'Reject' : 'Suspend'}</Button>
         </DialogContent>
       </Dialog>
     </div>

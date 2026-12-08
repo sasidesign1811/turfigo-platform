@@ -58,7 +58,7 @@ const mapCourt = (r: any): Court => ({
 })
 
 const mapTurf = (r: any): Turf => ({
-  id: r.id, slug: r.slug, name: r.name, ownerName: r.owner_name, ownerPhone: r.owner_phone, ownerEmail: r.owner_email ?? '',
+  id: r.id, slug: r.slug, name: r.name, ownerName: r.owner_name, ownerPhone: r.owner_phone, ownerEmail: r.owner_email ?? '', ownerId: r.owner_id ?? undefined,
   businessId: r.business_id ?? undefined, locationId: r.location_id ?? undefined,
   city: r.city, area: r.area ?? '', address: r.address ?? '', lat: r.lat, lng: r.lng,
   courts: (r.courts ?? []).filter((c: any) => c.active).map(mapCourt).sort((a: Court, b: Court) => a.name.localeCompare(b.name, undefined, { numeric: true })),

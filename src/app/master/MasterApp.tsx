@@ -20,6 +20,7 @@ import {
 } from '../platform/store'
 import { OverviewScreen } from './OverviewScreen'
 import { OwnersScreen } from './OwnersScreen'
+import { OwnerDetail } from './OwnerDetail'
 import { TurfsScreen } from './TurfsScreen'
 import { FinanceScreen } from './FinanceScreen'
 import { BookingsScreen } from './BookingsScreen'
@@ -130,7 +131,9 @@ const MasterShell: React.FC<{ user: MasterUser; onLogout: () => void }> = ({ use
     <AnimatePresence mode="wait" initial={false}>
       <motion.div key={section + (nav.filter ?? '')} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
         {section === 'overview' && <OverviewScreen user={user} go={go} />}
-        {section === 'owners' && <OwnersScreen user={user} />}
+        {section === 'owners' && (nav.filter
+          ? <OwnerDetail user={user} ownerId={nav.filter} onBack={() => go('owners')} onOpenTurf={id => go('turfs', id)} />
+          : <OwnersScreen user={user} onOpen={id => go('owners', id)} />)}
         {section === 'turfs' && <TurfsScreen user={user} initialFilter={nav.filter} />}
         {section === 'finance' && <FinanceScreen user={user} initialFilter={nav.filter} />}
         {section === 'bookings' && <BookingsScreen user={user} />}

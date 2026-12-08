@@ -27,6 +27,8 @@ export interface Turf {
   ownerName: string
   ownerPhone: string
   ownerEmail: string
+  /** The owner's login (auth user id). Null for legacy turfs created before invite-only onboarding. */
+  ownerId?: string
   /** Links to the turf (owner) app's business, e.g. "elite-001". */
   businessId?: string
   /** Links to the owner app's location id, e.g. "loc-1". */

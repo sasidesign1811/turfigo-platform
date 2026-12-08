@@ -22,9 +22,11 @@ export const TurfsScreen: React.FC<Props> = ({ user, initialFilter }) => {
   const [tab, setTab] = useState(initialFilter && ['all', 'pending', 'approved', 'inactive', 'rejected'].includes(initialFilter) ? initialFilter : 'all')
   const [pay, setPay] = useState('all')
   const [q, setQ] = useState('')
-  const [openId, setOpenId] = useState<string | null>(null)
+  // The owner page can send you straight to one turf: the filter is then that turf's id
+  const [openId, setOpenId] = useState<string | null>(() => (initialFilter && s.turfs.some(t => t.id === initialFilter) ? initialFilter : null))
 
   useEffect(() => {
+    if (initialFilter && s.turfs.some(t => t.id === initialFilter)) setOpenId(initialFilter)
     if (initialFilter && ['all', 'pending', 'approved', 'inactive', 'rejected'].includes(initialFilter)) setTab(initialFilter)
   }, [initialFilter])
 
