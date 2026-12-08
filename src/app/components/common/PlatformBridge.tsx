@@ -13,9 +13,10 @@ import { parseSlotString, slotLabel } from '../../platform/utils'
  *  platform → owner  customer-app bookings appear on the owner's calendar; cancellations flow both ways
  */
 export const PlatformBridge = () => {
-  const { locations, bookings, addBooking, cancelBooking } = useTurfigoStore()
+  const { locations, bookings, addBooking, cancelBooking, syncBookingFromServer } = useTurfigoStore()
   const platformState = platform.usePlatform()
   const importing = useRef(new Set<string>())
+  const pushedEdits = useRef(new Set<string>())
 
   useEffect(() => {
     for (const loc of locations) {
@@ -80,6 +81,22 @@ export const PlatformBridge = () => {
         if (!pb.ownerBookingId) platform.markBookingImported(pb.id, created.bookingId)
       } else if (pb.status === 'cancelled' && local.status !== 'cancelled') {
         cancelBooking(local.id, 'Cancelled by player in the Turfigo app')
+      } else if (pb.updatedAt && local.syncedAt !== pb.updatedAt) {
+        // The owner edited this booking on another device (or earlier): the server's version wins here
+        const balance = pb.balanceDue ?? pb.payAtVenue
+        syncBookingFromServer(local.id, {
+          customerName: pb.customerName,
+          customerPhone: pb.customerPhone,
+          remainingBalance: balance,
+          advancePaid: pb.amount - balance,
+          paymentStatus: balance === 0 ? 'paid' : 'partial',
+          ...(pb.paymentMethod ? { paymentMethod: pb.paymentMethod as any } : {}),
+          syncedAt: pb.updatedAt,
+        })
+      } else if (!pb.updatedAt && !pushedEdits.current.has(pb.code) && (local.customerName !== pb.customerName || local.customerPhone !== pb.customerPhone || local.remainingBalance !== pb.payAtVenue)) {
+        // Edited here before edits were saved to the server and nobody has edited it since: this copy is the newest, so send it up
+        pushedEdits.current.add(pb.code)
+        void platform.ownerEditBooking(pb.code, { name: local.customerName, phone: local.customerPhone, balance: local.remainingBalance, method: local.paymentMethod })
       }
     }
     // Owner cancelled an app booking → free the slot on the platform and refund the player

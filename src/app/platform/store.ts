@@ -73,6 +73,7 @@ const mapBooking = (r: any): PlatformBooking => ({
   amount: r.amount, onlinePaid: r.online_paid, payAtVenue: r.pay_at_venue, commission: r.commission, status: r.status, source: r.source,
   customerPhone: r.customer_phone, customerName: r.customer_name, createdAt: r.created_at,
   cancelledAt: r.cancelled_at ?? undefined, refundAmount: r.refund_amount ?? undefined, ownerBookingId: r.owner_booking_id ?? undefined,
+  balanceDue: r.balance_due ?? undefined, paymentMethod: r.payment_method ?? undefined, updatedAt: r.updated_at ?? undefined,
 })
 
 const mapInvoice = (r: any): Invoice => ({
@@ -423,6 +424,16 @@ export function setOwnerBlocks(turfId: string, blocks: { courtName: string; date
   if (lastSent.get(turfId) === key) return
   lastSent.set(turfId, key)
   persist('Blocking your counter-sold slots', () => db.rpc('set_owner_blocks', { p_turf: turfId, p_blocks: list }))
+}
+
+/** Saves the owner's edit of a booking (customer details, balance collected) so every device shows the same thing. Returns the server's stamp. */
+export async function ownerEditBooking(code: string, patch: { name?: string; phone?: string; balance?: number; method?: string }): Promise<string | undefined> {
+  const pb = state.bookings.find(b => b.code === code)
+  if (!pb) return undefined
+  const { data, error } = await db.rpc('owner_update_booking', { p_booking: pb.id, p_name: patch.name ?? null, p_phone: patch.phone ?? null, p_balance: patch.balance ?? null, p_method: patch.method ?? null })
+  if (error) { toast.error(`Saving the booking change didn't reach the server: ${error.message}`); return undefined }
+  void hydrate()
+  return data as string
 }
 
 export function markBookingImported(bookingId: string, ownerBookingId: string) {

@@ -92,6 +92,10 @@ export interface PlatformBooking {
   refundAmount?: number
   /** Owner-app booking this one was imported into. */
   ownerBookingId?: string
+  /** Set once the owner edits the booking: balance still to collect, how it was paid, and when. */
+  balanceDue?: number
+  paymentMethod?: string
+  updatedAt?: string
 }
 
 /** Slots blocked by the turf's own counter/phone bookings (synced from the owner app). */

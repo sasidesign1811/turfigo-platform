@@ -40,6 +40,8 @@ export interface BookingItem {
   bookedVia: "public_link" | "staff_counter" | "phone_booking" | "customer_app";
   notes?: string;
   createdAt: string;
+  /** Server stamp of the last owner edit this copy has seen (bookings that came from the player app or booking link). */
+  syncedAt?: string;
 }
 
 export interface CustomerItem {
@@ -189,6 +191,8 @@ interface TurfigoContextType {
     booking: Omit<BookingItem, "id" | "bookingId" | "createdAt">,
   ) => BookingItem;
   updateBooking: (id: string | number, updates: Partial<BookingItem>) => void;
+  /** Applies what the server says about a booking without sending it back. */
+  syncBookingFromServer: (id: string | number, updates: Partial<BookingItem>) => void;
   cancelBooking: (id: string | number, reason?: string) => void;
   markBookingPaid: (
     id: string | number,
@@ -1397,6 +1401,21 @@ export const TurfigoProvider: React.FC<{ children: React.ReactNode }> = ({
     setBookings((prev) =>
       prev.map((b) => (String(b.id) === String(id) ? { ...b, ...updates } : b)),
     );
+    const cur = bookings.find((b) => String(b.id) === String(id));
+    if (cur) pushOwnerEdit({ ...cur, ...updates });
+  };
+
+  const syncBookingFromServer = (id: string | number, updates: Partial<BookingItem>) => {
+    setBookings((prev) => prev.map((b) => (String(b.id) === String(id) ? { ...b, ...updates } : b)));
+  };
+
+  // Bookings from the player app or the booking link exist on the server; edits go there so every device sees them
+  const pushOwnerEdit = (b: BookingItem) => {
+    const code = /\((TF-[A-Z0-9]+)\)/.exec(b.notes || "")?.[1];
+    if (!code) return;
+    void platform
+      .ownerEditBooking(code, { name: b.customerName, phone: b.customerPhone, balance: b.remainingBalance, method: b.paymentMethod })
+      .then((at) => { if (at) syncBookingFromServer(b.id, { syncedAt: at }); });
   };
 
   const cancelBooking = (id: string | number, reason?: string) => {
@@ -1435,6 +1454,8 @@ export const TurfigoProvider: React.FC<{ children: React.ReactNode }> = ({
     id: string | number,
     method: "UPI" | "Cash" | "Card" = "Cash",
   ) => {
+    const cur = bookings.find((b) => String(b.id) === String(id));
+    if (cur) pushOwnerEdit({ ...cur, advancePaid: cur.amount, remainingBalance: 0, paymentStatus: "paid", paymentMethod: method, status: "confirmed" });
     setBookings((prev) =>
       prev.map((b) => {
         if (String(b.id) === String(id)) {
@@ -1787,6 +1808,7 @@ export const TurfigoProvider: React.FC<{ children: React.ReactNode }> = ({
         bookings,
         addBooking,
         updateBooking,
+        syncBookingFromServer,
         cancelBooking,
         markBookingPaid,
         checkSlotConflict,
