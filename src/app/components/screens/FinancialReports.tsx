@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react'
+import { useIsPhone } from '../../hooks/useIsPhone'
 import { motion } from 'motion/react'
 import { TrendingUp, TrendingDown, Download, Plus, Calendar, BarChart3, Activity, Zap, Wrench, Package, CreditCard, MapPin, Users, FileText, Copy, X } from 'lucide-react'
 import { DateFilter, DateRange, getDefaultDateRange } from '../common/DateFilter'
@@ -28,11 +29,15 @@ interface FinancialReportsProps {
   searchQuery?: string
 }
 
+const rupeeShort = (v: number) => (Math.abs(v) >= 1000 ? `₹${+(v / 1000).toFixed(1)}k` : `₹${v}`)
+
+
 export const FinancialReports: React.FC<FinancialReportsProps> = ({ 
   currentUser, 
   section,
   onNavigate 
 }) => {
+  const isPhone = useIsPhone()
   const { 
     expenses: storeExpenses = [], 
     addExpense, 
@@ -838,13 +843,13 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                   </div>
                 </CardHeader>
                 
-                <CardContent className="p-8">
-                  <div className="h-96 relative">
+                <CardContent className="p-3 sm:p-8">
+                  <div className="h-64 sm:h-96 relative">
                     {/* Background Gradient */}
                     <div className="absolute inset-0 bg-gradient-to-t from-blue-50/20 to-transparent rounded-lg"></div>
                     
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={trendData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+                      <AreaChart data={trendData} margin={isPhone ? { top: 10, right: 8, left: 0, bottom: 0 } : { top: 20, right: 30, left: 20, bottom: 60 }}>
                         <defs>
                           <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3}/>
@@ -867,19 +872,21 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                           dataKey="day" 
                           axisLine={false}
                           tickLine={false}
-                          tick={{ fontSize: 12, fill: '#64748B', fontWeight: 500 }}
-                          angle={dateRangeType === 'today' || dateRangeType === 'monthly' ? -45 : 0}
-                          textAnchor={dateRangeType === 'today' || dateRangeType === 'monthly' ? 'end' : 'middle'}
-                          height={dateRangeType === 'today' || dateRangeType === 'monthly' ? 80 : 40}
-                          interval="preserveStartEnd"
+                          tick={{ fontSize: isPhone ? 10 : 12, fill: '#64748B', fontWeight: 500 }}
+                          angle={!isPhone && (dateRangeType === 'today' || dateRangeType === 'monthly') ? -45 : 0}
+                          textAnchor={!isPhone && (dateRangeType === 'today' || dateRangeType === 'monthly') ? 'end' : 'middle'}
+                          height={isPhone ? 24 : dateRangeType === 'today' || dateRangeType === 'monthly' ? 80 : 40}
+                          interval={isPhone ? 'preserveStartEnd' : 'preserveStartEnd'}
+                          minTickGap={isPhone ? 28 : 5}
                         />
                         
                         <YAxis 
                           axisLine={false}
                           tickLine={false}
-                          tick={{ fontSize: 12, fill: '#64748B', fontWeight: 500 }}
-                          tickFormatter={(value) => `₹${(value/1000)}k`}
-                          domain={['dataMin - 500', 'dataMax + 500']}
+                          tick={{ fontSize: isPhone ? 10 : 12, fill: '#64748B', fontWeight: 500 }}
+                          tickFormatter={rupeeShort}
+                          width={isPhone ? 44 : 60}
+                          domain={[0, (max: number) => Math.ceil((max + 500) / 500) * 500]}
                         />
                         
                         <Tooltip
@@ -913,7 +920,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                           stroke="#3B82F6" 
                           strokeWidth={3}
                           fill="url(#revenueGradient)"
-                          dot={{ fill: '#3B82F6', strokeWidth: 3, r: 5, strokeOpacity: 0.8 }}
+                          dot={isPhone ? false : { fill: '#3B82F6', strokeWidth: 2, r: 3 }}
                           activeDot={{ 
                             r: 8, 
                             fill: '#3B82F6', 
@@ -930,7 +937,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                           stroke="#EF4444" 
                           strokeWidth={3}
                           fill="url(#expenseGradient)"
-                          dot={{ fill: '#EF4444', strokeWidth: 3, r: 5, strokeOpacity: 0.8 }}
+                          dot={isPhone ? false : { fill: '#EF4444', strokeWidth: 2, r: 3 }}
                           activeDot={{ 
                             r: 8, 
                             fill: '#EF4444', 
@@ -944,7 +951,7 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                     </ResponsiveContainer>
 
                     {/* Performance Badge */}
-                    <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-lg border border-gray-200/50">
+                    <div className="hidden sm:block absolute top-4 right-4 bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-lg border border-gray-200/50">
                       <div className="flex items-center gap-2 text-sm">
                         <div className={`w-2 h-2 rounded-full ${
                           financialStats.netProfit > 0 ? 'bg-green-500' : 'bg-red-500'
@@ -981,18 +988,18 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center gap-8">
+                  <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
                     {/* Pie Chart */}
-                    <div className="flex-1">
-                      <div className="h-64 flex items-center justify-center">
+                    <div className="w-full sm:flex-1 min-w-0">
+                      <div className="h-56 sm:h-64 flex items-center justify-center">
                         <ResponsiveContainer width="100%" height="100%">
                           <PieChart>
                             <Pie
                               data={expenseBreakdown}
                               cx="50%"
                               cy="50%"
-                              innerRadius={60}
-                              outerRadius={100}
+                              innerRadius="55%"
+                              outerRadius="85%"
                               paddingAngle={2}
                               dataKey="value"
                             >
@@ -1015,17 +1022,17 @@ export const FinancialReports: React.FC<FinancialReportsProps> = ({
                     </div>
 
                     {/* Legend */}
-                    <div className="flex-1 space-y-3">
+                    <div className="w-full sm:flex-1 min-w-0 space-y-3">
                       {expenseBreakdown.map((item, index) => (
-                        <div key={index} className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
+                        <div key={index} className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 min-w-0">
                             <div 
-                              className="w-3 h-3 rounded-full" 
+                              className="w-3 h-3 rounded-full shrink-0" 
                               style={{ backgroundColor: item.color }}
                             />
                             <span className="text-sm text-gray-600">{item.name}</span>
                           </div>
-                          <span className="text-sm font-semibold">₹{item.value.toLocaleString()}</span>
+                          <span className="text-sm font-semibold shrink-0 tabular-nums">₹{item.value.toLocaleString()}</span>
                         </div>
                       ))}
                     </div>

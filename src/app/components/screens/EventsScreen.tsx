@@ -345,10 +345,10 @@ export const EventsScreen: React.FC<EventsScreenProps> = ({
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
           <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
                 <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
                   <Calendar size={20} className="text-blue-600" />
                 </div>
@@ -361,8 +361,8 @@ export const EventsScreen: React.FC<EventsScreenProps> = ({
           </Card>
 
           <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
                 <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
                   <Trophy size={20} className="text-green-600" />
                 </div>
@@ -375,8 +375,8 @@ export const EventsScreen: React.FC<EventsScreenProps> = ({
           </Card>
 
           <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
                 <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
                   <Users size={20} className="text-purple-600" />
                 </div>
@@ -389,8 +389,8 @@ export const EventsScreen: React.FC<EventsScreenProps> = ({
           </Card>
 
           <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
                 <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
                   <Star size={20} className="text-orange-600" />
                 </div>

@@ -41,6 +41,7 @@ import { Badge } from '../ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
 import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from '../ui/dropdown-menu'
+import { useIsPhone } from '../../hooks/useIsPhone'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, AreaChart, Area, PieChart, Pie, Cell } from 'recharts'
 import { Input } from '../ui/input'
 import { toast } from 'sonner'
@@ -68,6 +69,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   currentUser, 
   onNavigate 
 }) => {
+  const isPhone = useIsPhone()
   const { 
     bookings: storeBookings, 
     locationBookings,
@@ -650,9 +652,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 </div>
               </div>
               
-              <div className="h-80 w-full">
+              <div className="h-56 sm:h-80 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={dynamicData.revenueData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                  <AreaChart data={dynamicData.revenueData} margin={isPhone ? { top: 8, right: 8, left: 0, bottom: 0 } : { top: 20, right: 30, left: 20, bottom: 20 }}>
                     <defs>
                       <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#0551F1" stopOpacity={0.3} />
@@ -670,12 +672,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                       dataKey={selectedDateRange.key === 'today' ? 'time' : 'date'} 
                       axisLine={false} 
                       tickLine={false}
-                      tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                      tick={{ fontSize: isPhone ? 10 : 12, fill: 'hsl(var(--muted-foreground))' }}
+                      minTickGap={isPhone ? 28 : 5}
                     />
                     <YAxis 
                       axisLine={false} 
                       tickLine={false}
-                      tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                      width={isPhone ? 36 : 60}
+                      tick={{ fontSize: isPhone ? 10 : 12, fill: 'hsl(var(--muted-foreground))' }}
                       tickFormatter={(value) => `₹${(value / 1000).toFixed(0)}k`}
                     />
                     <Tooltip 
