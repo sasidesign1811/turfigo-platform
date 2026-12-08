@@ -26,7 +26,7 @@ import { signIn, signOut, getCurrentUser, convertProfileToUser } from './lib/aut
 import { userRoles } from './data/mockData'
 import { platformSignIn, platformSignOut } from './platform/store'
 
-export default function App() {
+function FullApp() {
   const location = useLocation()
   const [currentView, setCurrentView] = useState<'login' | 'dashboard'>('login')
   const [isAuthenticated, setIsAuthenticated] = useState(false)
@@ -253,4 +253,37 @@ export default function App() {
       />
     </div>
   )
+}
+
+/**
+ * One codebase, three deployments. Set VITE_SURFACE in the Vercel project:
+ *   customer -> player app only (opens /explore, plus /partner for turf owners applying)
+ *   master   -> Master console only (opens /master)
+ *   (unset)  -> everything, the owner app at / (default)
+ */
+const SURFACE = import.meta.env.VITE_SURFACE as 'customer' | 'master' | undefined
+
+function SurfaceApp() {
+  const { pathname } = useLocation()
+  if (SURFACE === 'master') {
+    if (!pathname.startsWith('/master')) return <Navigate to="/master" replace />
+    return (
+      <div className="min-h-dvh bg-background">
+        <React.Suspense fallback={<RouteFallback />}><MasterApp /></React.Suspense>
+        <Toaster position="top-center" richColors closeButton />
+      </div>
+    )
+  }
+  const isPartner = pathname.startsWith('/partner')
+  if (!pathname.startsWith('/explore') && !isPartner) return <Navigate to="/explore" replace />
+  return (
+    <div className="min-h-dvh bg-background">
+      <React.Suspense fallback={<RouteFallback />}>{isPartner ? <PartnerApply /> : <CustomerApp />}</React.Suspense>
+      <Toaster position="top-center" richColors closeButton />
+    </div>
+  )
+}
+
+export default function App() {
+  return SURFACE === 'customer' || SURFACE === 'master' ? <SurfaceApp /> : <FullApp />
 }
